@@ -44,16 +44,35 @@ engine = create_engine(
     pool_pre_ping=_settings.DATABASE_POOL_PRE_PING, # health-check before use
     pool_recycle=_settings.DATABASE_POOL_RECYCLE,   # recycle stale connections
     # PG connection args
+    # NOTE: do NOT pass "options" with `-c statement_timeout=...` here.
+    # Neon's pooled endpoint (PgBouncer, "-pooler" in the host) rejects any
+    # startup-packet "options" parameter with:
+    #   "unsupported startup parameter in options: statement_timeout"
+    # See https://neon.tech/docs/connect/connection-errors#unsupported-startup-parameter
+    # Instead we set these session GUCs right after each physical connection
+    # is established (see the "connect" event listener below), which works
+    # fine through the pooler.
     connect_args={
         "connect_timeout": 10,
         "application_name": f"QatariProp/{_settings.APP_VERSION}",
-        "options": (
-            f"-c statement_timeout={_settings.DATABASE_STATEMENT_TIMEOUT_MS}"
-            " -c lock_timeout=10000"            # 10 sec lock timeout
-            " -c idle_in_transaction_session_timeout=60000"  # 60 sec idle
-        ),
     },
 )
+
+
+@event.listens_for(engine, "connect")
+def _set_session_timeouts(dbapi_connection, connection_record):
+    """Apply statement/lock/idle timeouts per physical connection.
+
+    Done via SET (not startup-packet options) so it's compatible with
+    Neon's PgBouncer pooler.
+    """
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute(f"SET statement_timeout = {_settings.DATABASE_STATEMENT_TIMEOUT_MS}")
+        cursor.execute("SET lock_timeout = 10000")
+        cursor.execute("SET idle_in_transaction_session_timeout = 60000")
+    finally:
+        cursor.close()
 
 # ---------------------------------------------------------------------------
 # Row-Level Security: bind TenantContext -> Postgres session GUC.
