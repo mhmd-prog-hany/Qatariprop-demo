@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}تقرير تقييم عقار{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> تقرير التقييم</h1>
+    <p class="page-subtitle">{{ val.reference_code }} · {{ val.created_at.strftime('%Y-%m-%d') }}</p>
+  </div>
+  <a href="/valuation" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+{% if val.status == 'failed' %}
+<div class="alert alert-danger"> {{ val.valuation_rationale }}</div>
+{% else %}
+
+<!-- Main Valuation Cards -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:24px;">
+  <div class="stat-card" style="border:2px solid var(--brand);">
+    <div style="font-size:0.7rem;color:var(--brand);font-weight:600;margin-bottom:4px;">القيمة السوقية</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--brand);">
+      {% if val.market_value_qar %}{{ "{:,.0f}".format(val.market_value_qar) }}{% else %}—{% endif %}
+    </div>
+    <div style="font-size:0.7rem;color:var(--text-muted);">QAR</div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.7rem;color:var(--text-muted);font-weight:600;margin-bottom:4px;">الإيجار الشهري</div>
+    <div style="font-size:1.6rem;font-weight:700;">
+      {% if val.rental_value_monthly_qar %}{{ "{:,.0f}".format(val.rental_value_monthly_qar) }}{% else %}—{% endif %}
+    </div>
+    <div style="font-size:0.7rem;color:var(--text-muted);">QAR / شهر</div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.7rem;color:var(--success);font-weight:600;margin-bottom:4px;">العائد الإيجاري الإجمالي</div>
+    <div style="font-size:1.6rem;font-weight:700;color:var(--success);">
+      {{ val.gross_rental_yield_pct or '—' }}{% if val.gross_rental_yield_pct %}%{% endif %}
+    </div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.7rem;color:var(--text-muted);font-weight:600;margin-bottom:4px;">مستوى الثقة</div>
+    <div style="font-size:1.6rem;font-weight:700;">{{ val.confidence_score }}%</div>
+    <div style="height:4px;background:var(--border);border-radius:2px;margin-top:6px;">
+      <div style="width:{{ val.confidence_score }}%;height:100%;background:var(--brand);border-radius:2px;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="gap:20px;align-items:start;">
+
+  <!-- Investment Metrics -->
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;"> المقاييس الاستثمارية</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% set metrics = [
+        ('سعر المتر المربع', val.price_per_sqm, 'QAR/م²'),
+        ('متوسط الحي', val.district_avg_price_sqm, 'QAR/م²'),
+        ('معدل الرسملة', val.cap_rate_pct, '%'),
+        ('العائد الاستثماري', val.investment_yield_pct, '%'),
+        ('تقدير 1 سنة', val.appreciation_1y_pct, '%'),
+        ('تقدير 3 سنوات', val.appreciation_3y_pct, '%'),
+        ('تقدير 5 سنوات', val.appreciation_5y_pct, '%'),
+      ] %}
+      {% for label, value, unit in metrics %}
+      <div style="display:flex;justify-content:space-between;padding:10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.85rem;color:var(--text-muted);">{{ label }}</span>
+        <span style="font-weight:600;">{% if value %}{{ value }}{{ unit }}{% else %}—{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Valuation Rationale -->
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;"> منهجية التقييم</h3>
+    {% if val.valuation_rationale %}
+    <p style="line-height:1.7;color:var(--text);font-size:0.875rem;margin-bottom:16px;">{{ val.valuation_rationale }}</p>
+    {% endif %}
+    {% if val.methodology_notes %}
+    <div style="padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);border-right:3px solid var(--brand);">
+      <div style="font-size:0.75rem;font-weight:600;color:var(--brand);margin-bottom:6px;">ملاحظات المنهجية</div>
+      <p style="font-size:0.8rem;color:var(--text-muted);line-height:1.6;">{{ val.methodology_notes }}</p>
+    </div>
+    {% endif %}
+    <div style="margin-top:16px;display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-muted);">
+      <span>عقارات مشابهة: {{ val.comparable_count }}</span>
+      <span>رموز AI: {{ "{:,}".format(val.tokens_used) }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Comparables -->
+{% if val.comparables %}
+<div class="card" style="margin-top:20px;padding:0;overflow:hidden;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+    <h3 style="margin:0;font-size:1rem;"> العقارات المشابهة ({{ val.comparables|length }})</h3>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>العنوان</th>
+        <th>الحي</th>
+        <th>النوع</th>
+        <th>المساحة</th>
+        <th>سعر البيع</th>
+        <th>سعر الإيجار</th>
+        <th>سعر/م²</th>
+        <th>المسافة</th>
+        <th>التشابه</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in val.comparables %}
+      <tr>
+        <td style="font-size:0.8rem;">{{ c.comparable_address[:40] }}</td>
+        <td>{{ c.district or '—' }}</td>
+        <td>{{ c.property_type or '—' }}</td>
+        <td>{{ c.area_sqm or '—' }} م²</td>
+        <td>{% if c.sale_price_qar %}{{ "{:,.0f}".format(c.sale_price_qar) }}{% else %}—{% endif %}</td>
+        <td>{% if c.rental_price_monthly_qar %}{{ "{:,.0f}".format(c.rental_price_monthly_qar) }}{% else %}—{% endif %}</td>
+        <td>{% if c.price_per_sqm %}{{ "{:,.0f}".format(c.price_per_sqm) }}{% else %}—{% endif %}</td>
+        <td>{{ c.distance_km or '—' }} كم</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <div style="width:36px;height:4px;background:var(--border);border-radius:2px;">
+              <div style="width:{{ c.similarity_score }}%;height:100%;background:var(--brand);border-radius:2px;"></div>
+            </div>
+            <span style="font-size:0.75rem;">{{ c.similarity_score }}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Valuation History Chart -->
+{% if history|length > 1 %}
+<div class="card" style="margin-top:20px;">
+  <h3 class="card-title" style="margin-bottom:16px;"> تاريخ القيم</h3>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>التاريخ</th><th>القيمة السوقية</th><th>الإيجار</th><th>التغيير</th><th>الثقة</th></tr></thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td>{{ h.valuation_date.strftime('%Y-%m-%d') }}</td>
+          <td>{% if h.market_value_qar %}{{ "{:,.0f}".format(h.market_value_qar) }} QAR{% else %}—{% endif %}</td>
+          <td>{% if h.rental_value_qar %}{{ "{:,.0f}".format(h.rental_value_qar) }} QAR{% else %}—{% endif %}</td>
+          <td>
+            {% if h.value_change_pct %}
+            <span style="color:{% if h.value_change_pct > 0 %}var(--success){% else %}var(--danger){% endif %};">
+              {{ '+' if h.value_change_pct > 0 }}{{ h.value_change_pct }}%
+            </span>
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ h.confidence_score }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

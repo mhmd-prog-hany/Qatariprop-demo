@@ -1,0 +1,207 @@
+{% extends "tenant_portal/base.html" %}
+{% block title %}لوحة التحكم — بوابة المستأجر{% endblock %}
+{% block page_title %}لوحة التحكم{% endblock %}
+
+{% block content %}
+
+{# Welcome Banner #}
+<div style="background:linear-gradient(135deg,#1A3C5E 0%,#0f2033 70%,#8B1A1A 100%);border-radius:16px;padding:1.75rem 2rem;margin-bottom:1.5rem;position:relative;overflow:hidden;color:#fff;">
+  <div style="position:absolute;top:-20px;left:-20px;width:120px;height:120px;border-radius:50%;background:rgba(201,162,39,0.08);"></div>
+  <div style="position:relative;">
+    <div style="font-size:0.7rem;font-weight:700;color:rgba(201,162,39,0.9);letter-spacing:0.1em;margin-bottom:0.5rem;">مرحباً بك</div>
+    <h2 style="font-size:1.375rem;font-weight:800;margin:0 0 0.25rem;">
+      {% if tenant %}{{ tenant.first_name }} {{ tenant.last_name }}{% else %}{{ user.full_name }}{% endif %}
+    </h2>
+    <p style="font-size:0.8125rem;color:rgba(255,255,255,0.6);margin:0;">{{ today.strftime('%A، %d %B %Y') }}</p>
+  </div>
+</div>
+
+{# KPI Strip #}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;">
+
+  {# Rent Status #}
+  <div class="stat-card">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.75rem;">حالة الإيجار</div>
+    {% if pending_payments %}
+    <div style="font-size:1.5rem;font-weight:800;color:#d97706;">{{ pending_payments|length }}</div>
+    <div style="font-size:0.75rem;color:#d97706;font-weight:600;">دفعات معلقة</div>
+    {% else %}
+    <div style="font-size:1.5rem;font-weight:800;color:#16a34a;">محدّث</div>
+    <div style="font-size:0.75rem;color:#16a34a;font-weight:600;">لا توجد مستحقات</div>
+    {% endif %}
+  </div>
+
+  {# Lease Expiry #}
+  <div class="stat-card">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.75rem;">انتهاء العقد</div>
+    {% if days_to_expiry is not none %}
+    <div style="font-size:1.5rem;font-weight:800;{% if days_to_expiry <= 30 %}color:#dc2626{% elif days_to_expiry <= 90 %}color:#d97706{% else %}color:#1A3C5E{% endif %};">{{ days_to_expiry }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">يوم متبقٍ</div>
+    {% else %}
+    <div style="font-size:1rem;font-weight:600;color:var(--text-muted);">—</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">لا يوجد عقد نشط</div>
+    {% endif %}
+  </div>
+
+  {# Maintenance #}
+  <div class="stat-card">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.75rem;">طلبات الصيانة</div>
+    <div style="font-size:1.5rem;font-weight:800;color:#1A3C5E;">{{ maintenance_requests|length }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">طلب مسجل</div>
+  </div>
+
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;">
+
+  {# Active Contract #}
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">عقدي الحالي</div>
+    </div>
+    {% if active_contract %}
+    <div style="padding:1.25rem 1.5rem;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--text-muted);">{{ active_contract.contract_number }}</span>
+        <span class="badge badge-active">نشط</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">الإيجار الشهري</div>
+          <div style="font-size:1rem;font-weight:800;color:#1A3C5E;">{{ '{:,.0f}'.format(active_contract.monthly_rent.amount) }} <span style="font-size:0.7rem;opacity:0.7;">ر.ق</span></div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">تاريخ الانتهاء</div>
+          <div style="font-size:0.875rem;font-weight:600;{% if days_to_expiry is not none and days_to_expiry <= 60 %}color:#d97706{% else %}color:var(--text-secondary){% endif %};">{{ active_contract.end_date.strftime('%d/%m/%Y') }}</div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">تاريخ البداية</div>
+          <div style="font-size:0.875rem;color:var(--text-secondary);">{{ active_contract.start_date.strftime('%d/%m/%Y') }}</div>
+        </div>
+        {% if days_to_expiry is not none %}
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">المتبقي</div>
+          <div style="font-size:0.875rem;font-weight:700;{% if days_to_expiry <= 30 %}color:#dc2626{% elif days_to_expiry <= 90 %}color:#d97706{% else %}color:#16a34a{% endif %};">{{ days_to_expiry }} يوم</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    <div style="padding:0.875rem 1.5rem;border-top:1px solid var(--border);">
+      <a href="/tenant-portal/lease" class="btn btn-ghost" style="font-size:0.8rem;width:100%;justify-content:center;">عرض تفاصيل العقد</a>
+    </div>
+    {% else %}
+    <div style="padding:2rem;text-align:center;color:var(--text-muted);font-size:0.875rem;">لا يوجد عقد نشط حالياً</div>
+    {% endif %}
+  </div>
+
+  {# Pending Payments #}
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">الدفعات المستحقة</div>
+      {% if pending_payments %}
+      <span style="background:#fef3c7;color:#92400e;font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:20px;">{{ pending_payments|length }}</span>
+      {% endif %}
+    </div>
+    {% if pending_payments %}
+    <div>
+      {% for p in pending_payments %}
+      <div style="padding:0.875rem 1.5rem;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.375rem;">
+          <span style="font-size:0.8rem;font-weight:600;color:var(--text-primary);">{{ p.reference_number }}</span>
+          <span style="font-size:0.9rem;font-weight:800;color:#1A3C5E;">{{ '{:,.0f}'.format(p.amount_due.amount) }} ر.ق</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:0.75rem;color:var(--text-muted);">استحق {{ p.due_date.strftime('%d/%m/%Y') }}</span>
+          <a href="/tenant-portal/payments/{{ p.id }}/pay" class="btn btn-accent" style="font-size:0.75rem;padding:0.375rem 0.875rem;">ادفع الآن</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="padding:0.875rem 1.5rem;">
+      <a href="/tenant-portal/payments" style="font-size:0.8rem;color:var(--tenant-brand);text-decoration:none;font-weight:600;">عرض كل المدفوعات ←</a>
+    </div>
+    {% else %}
+    <div style="padding:2rem;text-align:center;">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round" style="margin:0 auto 0.75rem;display:block;"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <div style="font-size:0.875rem;color:#16a34a;font-weight:600;">لا توجد دفعات مستحقة</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# Recent Maintenance #}
+{% if maintenance_requests %}
+<div class="card" style="overflow:hidden;">
+  <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">آخر طلبات الصيانة</div>
+    <a href="/tenant-portal/maintenance" style="font-size:0.8rem;color:var(--tenant-brand);text-decoration:none;font-weight:600;">عرض الكل</a>
+  </div>
+  <div>
+    {% for m in maintenance_requests %}
+    <div style="padding:0.875rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:0.8125rem;font-weight:600;">{{ m.title }}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">{{ m.created_at.strftime('%d/%m/%Y') }}</div>
+      </div>
+      <span class="badge badge-{{ m.status.value }}">{{ m.status.label_ar if m.status.label_ar is defined else m.status.value }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# Quick Actions #}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-top:1.25rem;">
+  {% set actions = [
+    ('/tenant-portal/payments', 'دفع الإيجار', 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z', '#C9A227'),
+    ('/tenant-portal/maintenance', 'طلب صيانة', 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z', '#7c3aed'),
+    ('/tenant-portal/lease', 'عقدي', 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', '#16a34a'),
+    ('/tenant-portal/profile', 'ملفي', 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M12 11a4 4 0 100-8 4 4 0 000 8z', '#64748b'),
+  ] %}
+  {% for href, label, icon, color in actions %}
+  <a href="{{ href }}" style="display:flex;flex-direction:column;align-items:center;gap:0.625rem;padding:1.25rem 1rem;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);text-decoration:none;transition:all 0.2s;"
+     onmouseover="this.style.borderColor='{{ color }}';this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-md)'"
+     onmouseout="this.style.borderColor='var(--border)';this.style.transform='translateY(0)';this.style.boxShadow='none'">
+    <div style="width:40px;height:40px;background:{{ color }}15;border-radius:10px;display:flex;align-items:center;justify-content:center;">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="{{ color }}" stroke-width="2" stroke-linecap="round"><path d="{{ icon }}"/></svg>
+    </div>
+    <span style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">{{ label }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+
+<!--  Tenant Analytics  -->
+<div class="charts-grid-2" style="margin-top:24px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">سجل مدفوعاتي</h3>
+    <div id="chart-tenant-payments" style="min-height:250px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">طلبات الصيانة حسب الحالة</h3>
+    <div id="chart-tenant-maint" style="min-height:250px;"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  QPC.bar('#chart-tenant-payments',
+    [
+      { name: 'مدفوع', data: {{ paid_amounts | tojson if paid_amounts else '[8500,8500,8500,8500,8500,8500]' }} },
+      { name: 'متبقي', data: {{ remaining_amounts | tojson if remaining_amounts else '[0,0,0,0,0,0]' }} },
+    ],
+    {{ rent_months | tojson if rent_months else '["يناير","فبراير","مارس","أبريل","مايو","يونيو"]' }},
+    { colors: ['#10b981','#ef4444'], yaxis: { labels: { formatter: v => QPC.formatQAR(v) } }, stacked: true }
+  );
+
+  QPC.donut('#chart-tenant-maint',
+    ['مفتوحة','قيد التنفيذ','مكتملة'],
+    [{{ maint_open or 0 }}, {{ maint_in_progress or 0 }}, {{ maint_done or 0 }}],
+    { colors: ['#f59e0b','#3b82f6','#10b981'] }
+  );
+});
+</script>
+{% endblock %}

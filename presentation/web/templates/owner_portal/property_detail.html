@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ property.name }} — بوابة المالك{% endblock %}
+{% block page_title %}تفاصيل العقار{% endblock %}
+
+{% block content %}
+
+<div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+  <a href="/owner-portal/properties" style="display:flex;align-items:center;gap:0.375rem;font-size:0.8125rem;color:var(--text-muted);text-decoration:none;" onmouseover="this.style.color='var(--brand)'" onmouseout="this.style.color='var(--text-muted)'">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    العقارات
+  </a>
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+  <span style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);">{{ property.name }}</span>
+</div>
+
+{# Header #}
+<div style="background:linear-gradient(135deg,#1A3C5E 0%,#0f2033 100%);border-radius:var(--r-xl);padding:2rem 2.5rem;margin-bottom:1.5rem;color:#fff;position:relative;overflow:hidden;">
+  <div style="position:absolute;top:-30px;right:-30px;width:150px;height:150px;border-radius:50%;background:rgba(201,162,39,0.08);"></div>
+  <div style="position:relative;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <div style="font-size:0.7rem;font-weight:700;color:rgba(201,162,39,0.9);letter-spacing:0.1em;margin-bottom:0.5rem;">{{ property.reference_code }}</div>
+      <h1 style="font-size:1.5rem;font-weight:800;margin:0 0 0.25rem;">{{ property.name }}</h1>
+      {% if property.name_ar %}<div style="color:rgba(255,255,255,0.65);font-size:0.9rem;">{{ property.name_ar }}</div>{% endif %}
+    </div>
+    <span style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:0.375rem 1rem;border-radius:20px;font-size:0.8rem;font-weight:600;">
+      {{ property.status.label_ar if property.status.label_ar is defined else property.status.value }}
+    </span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1.5rem;margin-top:1.75rem;padding-top:1.5rem;border-top:1px solid rgba(255,255,255,0.1);">
+    <div>
+      <div style="font-size:0.7rem;color:rgba(255,255,255,0.5);margin-bottom:0.25rem;">الإيجار الشهري</div>
+      <div style="font-size:1.25rem;font-weight:800;">{{ '{:,.0f}'.format(property.monthly_rent_amount) }} <span style="font-size:0.75rem;opacity:0.7;">ر.ق</span></div>
+    </div>
+    {% if property.area_sqm %}
+    <div>
+      <div style="font-size:0.7rem;color:rgba(255,255,255,0.5);margin-bottom:0.25rem;">المساحة</div>
+      <div style="font-size:1.25rem;font-weight:800;">{{ property.area_sqm }} <span style="font-size:0.75rem;opacity:0.7;">م²</span></div>
+    </div>
+    {% endif %}
+    {% if property.bedrooms %}
+    <div>
+      <div style="font-size:0.7rem;color:rgba(255,255,255,0.5);margin-bottom:0.25rem;">الغرف</div>
+      <div style="font-size:1.25rem;font-weight:800;">{{ property.bedrooms }} <span style="font-size:0.75rem;opacity:0.7;">غرفة</span></div>
+    </div>
+    {% endif %}
+    <div>
+      <div style="font-size:0.7rem;color:rgba(255,255,255,0.5);margin-bottom:0.25rem;">النوع</div>
+      <div style="font-size:1.25rem;font-weight:800;">{{ property.property_type.label_ar if property.property_type.label_ar is defined else property.property_type.value }}</div>
+    </div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;">
+
+  {# Contracts #}
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">العقود</div>
+    </div>
+    {% if contracts %}
+    <div>
+      {% for c in contracts %}
+      <div style="padding:0.875rem 1.5rem;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.375rem;">
+          <span style="font-size:0.8125rem;font-weight:700;color:var(--text-primary);font-family:'JetBrains Mono',monospace;">{{ c.contract_number }}</span>
+          <span class="badge badge-{{ c.status.value }}">{{ c.status.label_ar if c.status.label_ar is defined else c.status.value }}</span>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">{{ c.start_date.strftime('%d/%m/%Y') }} — {{ c.end_date.strftime('%d/%m/%Y') }}</div>
+        <div style="font-size:0.8125rem;font-weight:600;color:#1A3C5E;margin-top:0.25rem;">{{ '{:,.0f}'.format(c.monthly_rent.amount) }} ر.ق / شهرياً</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="padding:2rem;text-align:center;color:var(--text-muted);font-size:0.875rem;">لا توجد عقود لهذا العقار</div>
+    {% endif %}
+  </div>
+
+  {# Payments #}
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">آخر المدفوعات</div>
+    </div>
+    {% if payments %}
+    <div>
+      {% for p in payments %}
+      <div style="padding:0.875rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div style="font-size:0.8rem;font-weight:600;color:var(--text-primary);">{{ p.reference_number }}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">{{ p.due_date.strftime('%d/%m/%Y') }}</div>
+        </div>
+        <div style="text-align:left;">
+          <div style="font-size:0.875rem;font-weight:700;color:var(--text-primary);">{{ '{:,.0f}'.format(p.amount_due.amount) }} ر.ق</div>
+          <span class="badge badge-{{ p.status.value }}" style="font-size:0.65rem;">{{ p.status.label_ar if p.status.label_ar is defined else p.status.value }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="padding:2rem;text-align:center;color:var(--text-muted);font-size:0.875rem;">لا توجد مدفوعات بعد</div>
+    {% endif %}
+  </div>
+
+  {# Maintenance #}
+  <div class="card" style="overflow:hidden;grid-column:1/-1;">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">طلبات الصيانة</div>
+    </div>
+    {% if maintenance %}
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>العنوان</th><th>الفئة</th><th>الأولوية</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+        <tbody>
+          {% for m in maintenance %}
+          <tr>
+            <td style="font-weight:600;">{{ m.title }}</td>
+            <td style="color:var(--text-secondary);">{{ m.category.label_ar if m.category.label_ar is defined else m.category.value }}</td>
+            <td><span class="badge badge-{{ m.priority.value }}">{{ m.priority.label_ar if m.priority.label_ar is defined else m.priority.value }}</span></td>
+            <td><span class="badge badge-{{ m.status.value }}">{{ m.status.label_ar if m.status.label_ar is defined else m.status.value }}</span></td>
+            <td style="color:var(--text-muted);font-size:0.8rem;">{{ m.created_at.strftime('%d/%m/%Y') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding:2rem;text-align:center;color:var(--text-muted);font-size:0.875rem;">لا توجد طلبات صيانة</div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

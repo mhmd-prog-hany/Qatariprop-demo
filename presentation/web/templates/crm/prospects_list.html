@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}المشترون المؤهلون{% endblock %}
+{% block page_title %}المشترون المؤهلون{% endblock %}
+{% block content %}
+<div class="page-content">
+  <!-- Stage filter tabs -->
+  <div class="flex flex-wrap gap-2 mb-5">
+    {% for s, lbl in [('','الكل'),('prospect','مؤهل'),('viewing','معاينة'),('negotiation','تفاوض'),('reservation','حجز'),('contract','عقد'),('tenant','مستأجر'),('lost','خسارة')] %}
+    <a href="/crm/prospects{% if s %}?stage={{ s }}{% endif %}"
+       class="btn btn-sm {% if filter_stage == s %}btn-primary{% else %}btn-ghost{% endif %}">{{ lbl }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr><th>العميل</th><th>المرحلة</th><th>الميزانية</th><th>الوكيل</th><th>تاريخ الإنشاء</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% if not prospects %}
+          <tr><td colspan="6" class="text-center text-muted py-8">لا يوجد مشترون مؤهلون</td></tr>
+          {% endif %}
+          {% for p in prospects %}
+          <tr>
+            <td>
+              <a href="/crm/prospects/{{ p.id }}" class="font-medium hover:text-brand">عميل #{{ p.lead_id }}</a>
+            </td>
+            <td>
+              {% set stcl = {'prospect':'badge-neutral','viewing':'badge-info','negotiation':'badge-warning','reservation':'badge-brand','contract':'badge-success','tenant':'badge-success','lost':'badge-danger'} %}
+              <span class="badge {{ stcl.get(p.stage,'badge-neutral') }}">{{ p.stage }}</span>
+            </td>
+            <td class="font-mono text-sm">
+              {% if p.budget_min or p.budget_max %}
+              {{ '{:,.0f}'.format(p.budget_min or 0) }} – {{ '{:,.0f}'.format(p.budget_max or 0) }} ر.ق
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ p.assigned_agent_id or '—' }}</td>
+            <td class="text-xs text-muted">{{ p.created_at.strftime('%Y/%m/%d') }}</td>
+            <td><a href="/crm/prospects/{{ p.id }}" class="btn btn-ghost btn-xs">عرض</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

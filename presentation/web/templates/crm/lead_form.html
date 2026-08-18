@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'create' %}إضافة عميل محتمل{% else %}تعديل عميل محتمل{% endif %}{% endblock %}
+{% block page_title %}{% if mode == 'create' %}عميل محتمل جديد{% else %}تعديل: {{ lead.full_name }}{% endif %}{% endblock %}
+
+{% block header_actions %}
+<a href="/crm/leads" class="btn btn-ghost btn-sm">← قائمة العملاء</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-content max-w-3xl mx-auto">
+  <div class="card p-6">
+    <form method="post" action="/crm/leads/new" class="space-y-6">
+
+      <!-- Identity -->
+      <div>
+        <h3 class="section-title mb-4">بيانات العميل</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="label-text">الاسم الكامل *</label>
+            <input name="full_name" value="{{ lead.full_name if lead else '' }}" required class="input w-full" placeholder="الاسم الكامل">
+          </div>
+          <div>
+            <label class="label-text">اسم الشركة</label>
+            <input name="company_name" value="{{ lead.company_name if lead else '' }}" class="input w-full" placeholder="الشركة (اختياري)">
+          </div>
+          <div>
+            <label class="label-text">الهاتف</label>
+            <input name="primary_phone" value="{{ lead.primary_phone if lead else '' }}" class="input w-full" placeholder="+974 XXXX XXXX" dir="ltr">
+          </div>
+          <div>
+            <label class="label-text">واتساب</label>
+            <input name="primary_whatsapp" value="{{ lead.primary_whatsapp if lead else '' }}" class="input w-full" placeholder="+974 XXXX XXXX" dir="ltr">
+          </div>
+          <div class="md:col-span-2">
+            <label class="label-text">البريد الإلكتروني</label>
+            <input name="primary_email" type="email" value="{{ lead.primary_email if lead else '' }}" class="input w-full" placeholder="email@example.com" dir="ltr">
+          </div>
+        </div>
+      </div>
+
+      <!-- Source -->
+      <div>
+        <h3 class="section-title mb-4">مصدر العميل</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="label-text">المصدر *</label>
+            <select name="source" class="input w-full">
+              <option value="property_finder" {% if lead and lead.source=='property_finder' %}selected{% endif %}>Property Finder</option>
+              <option value="bayut" {% if lead and lead.source=='bayut' %}selected{% endif %}>Bayut</option>
+              <option value="dubizzle" {% if lead and lead.source=='dubizzle' %}selected{% endif %}>Dubizzle</option>
+              <option value="website" {% if lead and lead.source=='website' %}selected{% endif %}>الموقع الإلكتروني</option>
+              <option value="whatsapp" {% if lead and lead.source=='whatsapp' %}selected{% endif %}>واتساب</option>
+              <option value="referral" {% if lead and lead.source=='referral' %}selected{% endif %}>إحالة</option>
+              <option value="walk_in" {% if lead and lead.source=='walk_in' %}selected{% endif %}>زيارة مباشرة</option>
+              <option value="manual" {% if not lead or lead.source=='manual' %}selected{% endif %}>إدخال يدوي</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-text">تفاصيل المصدر</label>
+            <input name="source_detail" value="{{ lead.source_detail if lead else '' }}" class="input w-full" placeholder="رقم الإعلان، اسم المُحيل…">
+          </div>
+          <div>
+            <label class="label-text">الحملة الإعلانية</label>
+            <input name="source_campaign" value="{{ lead.source_campaign if lead else '' }}" class="input w-full" placeholder="اسم الحملة">
+          </div>
+        </div>
+      </div>
+
+      <!-- Intent & Requirements -->
+      <div>
+        <h3 class="section-title mb-4">متطلبات العميل</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="label-text">النية *</label>
+            <select name="intent" class="input w-full">
+              <option value="rent" {% if not lead or lead.intent=='rent' %}selected{% endif %}>إيجار</option>
+              <option value="buy" {% if lead and lead.intent=='buy' %}selected{% endif %}>شراء</option>
+              <option value="invest" {% if lead and lead.intent=='invest' %}selected{% endif %}>استثمار</option>
+            </select>
+          </div>
+          <div></div>
+          <div>
+            <label class="label-text">الحد الأدنى للميزانية (ر.ق)</label>
+            <input name="budget_min" type="number" value="{{ lead.budget_min if lead and lead.budget_min else '' }}" class="input w-full" placeholder="0" dir="ltr">
+          </div>
+          <div>
+            <label class="label-text">الحد الأقصى للميزانية (ر.ق)</label>
+            <input name="budget_max" type="number" value="{{ lead.budget_max if lead and lead.budget_max else '' }}" class="input w-full" placeholder="0" dir="ltr">
+          </div>
+          <div>
+            <label class="label-text">القيمة المتوقعة للصفقة (ر.ق)</label>
+            <input name="estimated_deal_value" type="number" value="{{ lead.estimated_deal_value if lead else '0' }}" class="input w-full" dir="ltr">
+          </div>
+          <div>
+            <label class="label-text">الشريحة</label>
+            <select name="segment" class="input w-full">
+              <option value="">— اختر —</option>
+              <option value="vip">VIP</option>
+              <option value="corporate">شركات</option>
+              <option value="expat">مغترب</option>
+              <option value="local">محلي</option>
+              <option value="investor">مستثمر</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-text">الفئة</label>
+            <select name="category" class="input w-full">
+              <option value="">— اختر —</option>
+              <option value="residential">سكني</option>
+              <option value="commercial">تجاري</option>
+              <option value="luxury">فاخر</option>
+            </select>
+          </div>
+          <div>
+            <label class="label-text">الوسوم (مفصولة بفاصلة)</label>
+            <input name="tags" value="{{ (lead.tags_json or '[]') | replace('[','') | replace(']','') | replace('"','') if lead else '' }}" class="input w-full" placeholder="مثال: عاجل, عائلة كبيرة">
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div>
+        <label class="label-text">ملاحظات</label>
+        <textarea name="notes" rows="3" class="input w-full" placeholder="أي معلومات إضافية…">{{ lead.notes if lead else '' }}</textarea>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex justify-end gap-3 pt-2 border-t border-color">
+        <a href="/crm/leads" class="btn btn-ghost">إلغاء</a>
+        <button type="submit" class="btn btn-primary">
+          {% if mode == 'create' %}إضافة العميل{% else %}حفظ التعديلات{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

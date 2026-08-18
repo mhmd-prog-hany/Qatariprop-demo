@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}أوامر العمل{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> أوامر العمل</h1>
+    <p class="page-subtitle">دورة حياة كاملة لإدارة طلبات الصيانة</p>
+  </div>
+  <button onclick="document.getElementById('newWOModal').style.display='flex'" class="btn btn-primary">+ أمر عمل جديد</button>
+</div>
+
+<!-- Status Filter Tabs -->
+<div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;">
+  {% for s,l in [('','الكل'),('open','مفتوح'),('in_progress','قيد التنفيذ'),('completed','مكتمل'),('escalated','متصاعد'),('cancelled','ملغي')] %}
+  <a href="/maintenance-ops/work-orders{% if s %}?status={{ s }}{% endif %}"
+     class="btn btn-sm {% if status_filter == s or (not status_filter and not s) %}btn-primary{% else %}btn-ghost{% endif %}">{{ l }}</a>
+  {% endfor %}
+</div>
+
+{% if work_orders %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>رقم الأمر</th>
+        <th>العنوان</th>
+        <th>النوع</th>
+        <th>الأولوية</th>
+        <th>الحالة</th>
+        <th>الفني</th>
+        <th>SLA</th>
+        <th>التاريخ</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for wo in work_orders %}
+      <tr>
+        <td style="font-family:var(--font-mono);font-size:0.78rem;">{{ wo.work_order_number }}</td>
+        <td style="font-weight:500;">{{ wo.title[:45] }}</td>
+        <td style="font-size:0.8rem;">{{ {'corrective':'تصحيحي','preventive':'وقائي','emergency':'طارئ','inspection':'فحص'}.get(wo.work_type, wo.work_type) }}</td>
+        <td>
+          <span class="badge badge-{{ 'danger' if wo.priority == 'critical' else ('warning' if wo.priority == 'high' else ('primary' if wo.priority == 'medium' else 'ghost')) }}">
+            {{ {'critical':'حرج','high':'مرتفع','medium':'متوسط','low':'منخفض'}.get(wo.priority, wo.priority) }}
+          </span>
+        </td>
+        <td>
+          <span class="badge badge-{{ 'primary' if wo.status == 'open' else ('warning' if wo.status == 'in_progress' else ('success' if wo.status == 'completed' else ('danger' if wo.status == 'escalated' else 'ghost'))) }}">
+            {{ {'open':'مفتوح','in_progress':'جارٍ','completed':'مكتمل','escalated':'متصاعد','cancelled':'ملغي'}.get(wo.status, wo.status) }}
+          </span>
+          {% if wo.sla_breached %}<span style="font-size:0.65rem;color:var(--danger);display:block;">SLA!</span>{% endif %}
+        </td>
+        <td style="font-size:0.8rem;color:var(--text-muted);">—</td>
+        <td style="font-size:0.75rem;color:{% if wo.sla_deadline_at %}var(--danger){% else %}var(--text-muted){% endif %};">
+          {{ wo.sla_hours }}h
+        </td>
+        <td style="font-size:0.8rem;color:var(--text-muted);">{{ wo.created_at.strftime('%m/%d') }}</td>
+        <td><a href="/maintenance-ops/work-orders/{{ wo.id }}" class="btn btn-ghost btn-sm">فتح</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total_pages > 1 %}
+<div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
+  {% for p in range(1, total_pages + 1) %}
+  <a href="?{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ p }}"
+     class="btn btn-sm {% if p == page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card" style="text-align:center;padding:50px;">
+  <div style="font-size:2.5rem;margin-bottom:12px;"></div>
+  <h3>لا توجد أوامر عمل</h3>
+  <p style="color:var(--text-muted);">لا توجد أوامر عمل تطابق المعايير المحددة.</p>
+</div>
+{% endif %}
+
+<!-- New Work Order Modal -->
+<div id="newWOModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="width:520px;max-width:100%;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="margin:0;">أمر عمل جديد</h3>
+      <button onclick="document.getElementById('newWOModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+    </div>
+    <form method="post" action="/maintenance-ops/work-orders/new">
+      <div class="form-group">
+        <label class="form-label">عنوان الأمر *</label>
+        <input type="text" name="title" class="form-control" required placeholder="وصف موجز للمهمة">
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">نوع العمل</label>
+          <select name="work_type" class="form-control">
+            {% for v,l in [('corrective','تصحيحي'),('preventive','وقائي'),('emergency','طارئ'),('inspection','فحص')] %}
+            <option value="{{ v }}">{{ l }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الأولوية</label>
+          <select name="priority" class="form-control">
+            {% for v,l in [('critical','حرج'),('high','مرتفع'),('medium','متوسط'),('low','منخفض')] %}
+            <option value="{{ v }}" {% if v == 'medium' %}selected{% endif %}>{{ l }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">العقار</label>
+          <select name="property_id" class="form-control">
+            <option value="0">— اختياري —</option>
+            {% for p in properties %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">الفني المعين</label>
+          <select name="assigned_technician_id" class="form-control">
+            <option value="0">— بدون تعيين —</option>
+            {% for t in technicians %}
+            <option value="{{ t.id }}">{{ t.full_name }} ({{ t.specialization }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">تاريخ الجدولة</label>
+          <input type="date" name="scheduled_date" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">التكلفة التقديرية (QAR)</label>
+          <input type="number" name="estimated_cost_qar" class="form-control" placeholder="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الوصف</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="تفاصيل إضافية..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">إنشاء أمر العمل</button>
+        <button type="button" onclick="document.getElementById('newWOModal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

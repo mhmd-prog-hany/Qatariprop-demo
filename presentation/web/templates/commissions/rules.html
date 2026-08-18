@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}قواعد العمولات{% endblock %}
+{% block page_title %}قواعد العمولات{% endblock %}
+
+{% block header_actions %}
+<a href="/commissions/rules/new" class="btn btn-primary btn-sm">+ قاعدة جديدة</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="overflow:hidden;">
+  {% if rules %}
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr><th>اسم القاعدة</th><th>نوع العقار</th><th>نسبة الوسيط</th><th>نسبة الوكالة</th><th>الحالة</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rules %}
+        <tr>
+          <td style="font-weight:600;color:var(--text-primary);">{{ r.name }}</td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ r.property_type or 'الكل' }}</td>
+          <td><span style="font-weight:700;color:var(--success);">{{ r.agent_percentage or 0 }}%</span></td>
+          <td><span style="font-weight:700;color:var(--info);">{{ r.agency_percentage or 0 }}%</span></td>
+          <td><span class="badge {% if r.is_active %}badge-active{% else %}badge-inactive{% endif %}"><span class="badge-dot"></span>{{ 'نشط' if r.is_active else 'غير نشط' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg></div>
+    <div class="empty-state-title">لا توجد قواعد عمولات</div>
+    <div class="empty-state-desc">أنشئ قواعد تحدد نسب العمولات تلقائياً</div>
+    <a href="/commissions/rules/new" class="btn btn-primary">+ إنشاء قاعدة</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

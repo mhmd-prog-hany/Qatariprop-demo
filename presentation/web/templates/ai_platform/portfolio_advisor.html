@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}مستشار المحفظة{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> مستشار المحفظة الذكي</h1>
+    <p class="page-subtitle">رؤى تنفيذية مدعومة بالذكاء الاصطناعي لتحسين أداء المحفظة</p>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="/ai-platform" class="btn btn-ghost btn-sm">← رجوع</a>
+    <form method="post" action="/ai-platform/portfolio-advisor/generate" style="display:inline;">
+      <button type="submit" class="btn btn-primary btn-sm"> توليد رؤى جديدة</button>
+    </form>
+  </div>
+</div>
+
+{% if advisories %}
+<div style="display:flex;flex-direction:column;gap:16px;">
+  {% for adv in advisories %}
+  {% set priority_color = {'critical':'var(--danger)','high':'var(--warning)','medium':'var(--brand)','low':'var(--success)'}.get(adv.priority, 'var(--brand)') %}
+  <div class="card" style="border-right:4px solid {{ priority_color }};" id="adv-{{ adv.id }}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <span class="badge badge-{{ {'critical':'danger','high':'warning','medium':'primary','low':'success'}.get(adv.priority,'primary') }}">
+            {{ {'critical':'حرج','high':'مرتفع','medium':'متوسط','low':'منخفض'}.get(adv.priority, adv.priority) }}
+          </span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">{{ adv.advisory_type.replace('_',' ').title() }}</span>
+          {% if adv.estimated_impact_qar %}
+          <span style="font-size:0.75rem;background:rgba(16,185,129,.15);color:var(--success);padding:2px 8px;border-radius:4px;">
+            تأثير: {{ adv.estimated_impact_qar|int }} QAR
+          </span>
+          {% endif %}
+        </div>
+        <h3 style="font-size:1rem;font-weight:600;margin:0 0 4px 0;">{{ adv.title }}</h3>
+        {% if adv.title_ar %}<div style="font-size:0.85rem;color:var(--text-muted);">{{ adv.title_ar }}</div>{% endif %}
+      </div>
+      <button onclick="dismissAdvisory({{ adv.id }})"
+              style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;padding:0 4px;"
+              title="إغلاق">×</button>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.875rem;line-height:1.6;margin-bottom:12px;">{{ adv.summary }}</p>
+    {% if adv.detail %}
+    <details style="margin-bottom:12px;">
+      <summary style="font-size:0.8rem;color:var(--brand);cursor:pointer;font-weight:600;">التفاصيل الكاملة ↓</summary>
+      <p style="font-size:0.85rem;color:var(--text);line-height:1.7;margin-top:8px;padding-right:12px;border-right:2px solid var(--border);">{{ adv.detail }}</p>
+    </details>
+    {% endif %}
+    {% if adv.recommended_actions_json and adv.recommended_actions_json != '[]' %}
+    {% set actions = adv.recommended_actions_json | from_json %}
+    {% if actions %}
+    <div style="background:var(--bg-card-2);border-radius:var(--r-sm);padding:12px;">
+      <div style="font-size:0.75rem;font-weight:600;color:var(--brand);margin-bottom:8px;">الإجراءات الموصى بها:</div>
+      <ul style="margin:0;padding-right:16px;font-size:0.8rem;color:var(--text);line-height:1.8;">
+        {% for action in actions %}<li>{{ action }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% endif %}
+    <div style="margin-top:12px;font-size:0.7rem;color:var(--text-muted);">
+      {{ adv.created_at.strftime('%Y-%m-%d %H:%M') }}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:60px;">
+  <div style="font-size:3rem;margin-bottom:16px;"></div>
+  <h3>لا توجد رؤى حالياً</h3>
+  <p style="color:var(--text-muted);margin-bottom:20px;">انقر على "توليد رؤى جديدة" للحصول على تحليل AI لمحفظتك.</p>
+  <form method="post" action="/ai-platform/portfolio-advisor/generate">
+    <button type="submit" class="btn btn-primary"> توليد رؤى الآن</button>
+  </form>
+</div>
+{% endif %}
+
+<script>
+async function dismissAdvisory(id) {
+  const el = document.getElementById('adv-' + id);
+  const r = await fetch('/ai-platform/portfolio-advisor/' + id + '/dismiss', {method:'POST'});
+  if ((await r.json()).success && el) {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .3s';
+    setTimeout(() => el.remove(), 300);
+  }
+}
+</script>
+{% endblock %}

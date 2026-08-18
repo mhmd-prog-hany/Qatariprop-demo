@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}خطوط المبيعات{% endblock %}
+{% block page_title %}خطوط المبيعات{% endblock %}
+{% block header_actions %}
+<button onclick="document.getElementById('new-pipeline-modal').style.display='flex'" class="btn btn-primary btn-sm">+ خط جديد</button>
+{% endblock %}
+{% block content %}
+<div class="page-content">
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    {% if not pipelines %}
+    <div class="card p-10 text-center text-muted col-span-full">
+      <div class="text-4xl mb-3"></div>
+      <div class="font-medium mb-2">لا توجد خطوط مبيعات</div>
+      <button onclick="document.getElementById('new-pipeline-modal').style.display='flex'" class="btn btn-primary">إنشاء خط جديد</button>
+    </div>
+    {% endif %}
+    {% for p in pipelines %}
+    <div class="card p-5 hover:shadow-md transition-shadow">
+      <div class="flex items-start justify-between mb-3">
+        <div>
+          <div class="font-bold text-lg">{{ p.name_ar or p.name }}</div>
+          <div class="badge badge-neutral text-xs mt-1">{{ p.pipeline_type }}</div>
+        </div>
+        <div class="text-2xl">
+          {% if p.pipeline_type == 'rental' %}
+          {% elif p.pipeline_type == 'sales' %}
+          {% elif p.pipeline_type == 'commercial' %}
+          {% elif p.pipeline_type == 'luxury' %}
+          {% else %}{% endif %}
+        </div>
+      </div>
+      {% if p.description %}<div class="text-sm text-muted mb-3">{{ p.description }}</div>{% endif %}
+      <div class="text-xs text-muted mb-4">{{ p.stages|length }} مراحل</div>
+      <div class="flex gap-2">
+        <a href="/crm/pipelines/{{ p.id }}/board" class="btn btn-primary btn-sm flex-1">فتح اللوحة</a>
+        <a href="/crm/pipelines/{{ p.id }}/velocity" class="btn btn-ghost btn-sm"></a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="new-pipeline-modal" style="display:none;position:fixed;inset:0;background:var(--bg-overlay);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card p-6 w-full max-w-sm">
+    <h3 class="font-semibold mb-4">خط مبيعات جديد</h3>
+    <form method="post" action="/crm/pipelines/new" class="space-y-3">
+      <div>
+        <label class="label-text">الاسم بالعربية</label>
+        <input name="name_ar" class="input w-full" placeholder="مثال: خط الإيجار السكني">
+      </div>
+      <div>
+        <label class="label-text">الاسم بالإنجليزية</label>
+        <input name="name" class="input w-full" placeholder="Residential Rental Pipeline" dir="ltr">
+      </div>
+      <div>
+        <label class="label-text">النوع</label>
+        <select name="pipeline_type" class="input w-full">
+          <option value="rental">إيجار</option>
+          <option value="sales">مبيعات</option>
+          <option value="commercial">تجاري</option>
+          <option value="luxury">فاخر</option>
+          <option value="custom">مخصص</option>
+        </select>
+      </div>
+      <div>
+        <label class="label-text">الوصف</label>
+        <textarea name="description" rows="2" class="input w-full"></textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn btn-primary flex-1">إنشاء</button>
+        <button type="button" onclick="document.getElementById('new-pipeline-modal').style.display='none'" class="btn btn-ghost flex-1">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

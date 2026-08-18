@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}المساعد الذكي Copilot{% endblock %}
+{% block content %}
+<div style="display:flex;height:calc(100vh - var(--topbar-h) - 32px);gap:16px;">
+
+  <!-- Session Sidebar -->
+  <div style="width:260px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <h3 style="font-size:0.9rem;font-weight:600;margin:0;"> المساعد الذكي</h3>
+      <form method="post" action="/ai-platform/copilot/session/new">
+        <input type="hidden" name="session_type" value="general">
+        <button type="submit" class="btn btn-primary btn-sm" style="font-size:0.75rem;">+ جديد</button>
+      </form>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
+      <!-- Quick Templates -->
+      <div style="font-size:0.7rem;color:var(--text-muted);padding:4px 2px;font-weight:600;">قوالب سريعة</div>
+      {% for label,stype in [(' تحليل عقد','lease'),(' تلخيص وثيقة','contract'),(' صياغة رسالة','communication'),(' شرح مالي','financial')] %}
+      <form method="post" action="/ai-platform/copilot/session/new">
+        <input type="hidden" name="session_type" value="{{ stype }}">
+        <button type="submit" style="width:100%;text-align:right;padding:8px 10px;background:var(--bg-card-2);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);font-size:0.8rem;cursor:pointer;">{{ label }}</button>
+      </form>
+      {% endfor %}
+
+      {% if sessions %}
+      <div style="font-size:0.7rem;color:var(--text-muted);padding:8px 2px 4px;font-weight:600;margin-top:4px;">المحادثات السابقة</div>
+      {% for s in sessions %}
+      <a href="/ai-platform/copilot?session_id={{ s.id }}"
+         style="display:block;padding:8px 10px;background:{% if active_session and active_session.id == s.id %}var(--brand-subtle){% else %}var(--bg-card-2){% endif %};border:1px solid {% if active_session and active_session.id == s.id %}var(--brand){% else %}var(--border){% endif %};border-radius:var(--r-sm);text-decoration:none;color:var(--text);font-size:0.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        {{ s.session_title or 'محادثة #' + s.id|string }}
+      </a>
+      {% endfor %}
+      {% endif %}
+    </div>
+    <a href="/ai-platform" style="font-size:0.75rem;color:var(--text-muted);text-align:center;">← رجوع للمنصة</a>
+  </div>
+
+  <!-- Chat Area -->
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;">
+    {% if active_session %}
+    <!-- Messages -->
+    <div id="chatMessages" style="flex:1;overflow-y:auto;padding:16px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:12px;display:flex;flex-direction:column;gap:12px;">
+      {% if not messages %}
+      <div style="text-align:center;padding:40px;color:var(--text-muted);">
+        <div style="font-size:2.5rem;margin-bottom:12px;"></div>
+        <div style="font-weight:600;margin-bottom:8px;">مرحباً! أنا مساعد QatariProp الذكي</div>
+        <div style="font-size:0.85rem;">يمكنني مساعدتك في: تحليل العقود، صياغة المراسلات، شرح البيانات المالية، والمزيد.</div>
+      </div>
+      {% else %}
+      {% for msg in messages %}
+      <div style="display:flex;{% if msg.role == 'user' %}justify-content:flex-end{% else %}justify-content:flex-start{% endif %};">
+        <div style="max-width:75%;padding:12px 16px;border-radius:{% if msg.role == 'user' %}16px 4px 16px 16px{% else %}4px 16px 16px 16px{% endif %};background:{% if msg.role == 'user' %}var(--brand){% else %}var(--bg-card-2){% endif %};color:{% if msg.role == 'user' %}white{% else %}var(--text){% endif %};font-size:0.875rem;line-height:1.6;white-space:pre-wrap;">{{ msg.content }}</div>
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+
+    <!-- Input Area -->
+    <div style="display:flex;gap:8px;align-items:flex-end;">
+      <textarea id="chatInput" rows="2"
+        style="flex:1;padding:12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);color:var(--text);font-size:0.875rem;resize:none;font-family:inherit;"
+        placeholder="اكتب رسالتك هنا... (اضغط Enter للإرسال، Shift+Enter لسطر جديد)"
+        onkeydown="handleKey(event)"></textarea>
+      <button onclick="sendMessage()" id="sendBtn"
+        class="btn btn-primary" style="padding:12px 20px;height:auto;">
+        إرسال ↑
+      </button>
+    </div>
+    <div id="aiStatus" style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;min-height:16px;"></div>
+
+    {% else %}
+    <!-- No session selected -->
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);">
+      <div style="text-align:center;padding:40px;max-width:400px;">
+        <div style="font-size:3rem;margin-bottom:16px;"></div>
+        <h3 style="margin-bottom:12px;">ابدأ محادثة جديدة</h3>
+        <p style="color:var(--text-muted);margin-bottom:20px;font-size:0.875rem;">
+          اختر قالباً من القائمة على اليمين أو ابدأ محادثة عامة جديدة.
+        </p>
+        <form method="post" action="/ai-platform/copilot/session/new">
+          <input type="hidden" name="session_type" value="general">
+          <button type="submit" class="btn btn-primary">+ محادثة جديدة</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if active_session %}
+<script>
+const SESSION_ID = {{ active_session.id }};
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const btn = document.getElementById('sendBtn');
+  const status = document.getElementById('aiStatus');
+  const msgs = document.getElementById('chatMessages');
+  const text = input.value.trim();
+  if (!text) return;
+
+  // Show user message
+  appendMessage('user', text);
+  input.value = '';
+  btn.disabled = true;
+  status.textContent = ' يفكر المساعد...';
+
+  // Typing indicator
+  const typingEl = document.createElement('div');
+  typingEl.style.cssText = 'display:flex;justify-content:flex-start;';
+  typingEl.innerHTML = '<div style="padding:12px 16px;background:var(--bg-card-2);border-radius:4px 16px 16px 16px;color:var(--text-muted);font-size:0.875rem;">⏳ جارٍ الإجابة...</div>';
+  typingEl.id = 'typing';
+  msgs.appendChild(typingEl);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const r = await fetch('/ai-platform/copilot/' + SESSION_ID + '/chat', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({message: text})
+    });
+    const data = await r.json();
+    typingEl.remove();
+    if (data.error) {
+      appendMessage('assistant', ' خطأ: ' + data.error);
+    } else {
+      appendMessage('assistant', data.content);
+      status.textContent = data.model ? ' ' + data.model + ' · ' + (data.tokens||0) + ' رمز' : '';
+    }
+  } catch(e) {
+    typingEl.remove();
+    appendMessage('assistant', ' فشل الاتصال بالمساعد. يرجى المحاولة مرة أخرى.');
+    status.textContent = '';
+  }
+  btn.disabled = false;
+}
+
+function appendMessage(role, content) {
+  const msgs = document.getElementById('chatMessages');
+  const isUser = role === 'user';
+  const div = document.createElement('div');
+  div.style.cssText = 'display:flex;' + (isUser ? 'justify-content:flex-end' : 'justify-content:flex-start');
+  div.innerHTML = `<div style="max-width:75%;padding:12px 16px;border-radius:${isUser ? '16px 4px 16px 16px' : '4px 16px 16px 16px'};background:${isUser ? 'var(--brand)' : 'var(--bg-card-2)'};color:${isUser ? 'white' : 'var(--text)'};font-size:0.875rem;line-height:1.6;white-space:pre-wrap;">${escapeHtml(content)}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Scroll to bottom on load
+document.addEventListener('DOMContentLoaded', () => {
+  const msgs = document.getElementById('chatMessages');
+  if (msgs) msgs.scrollTop = msgs.scrollHeight;
+});
+</script>
+{% endif %}
+{% endblock %}

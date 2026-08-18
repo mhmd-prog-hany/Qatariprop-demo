@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}تفاصيل الزائر{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> {{ visitor.full_name }}</h1>
+    <p class="page-subtitle">{{ visitor.registration_code }} · {{ {'visitor':'زائر','contractor':'مقاول','vendor':'مورد','delivery':'توصيل','maintenance':'صيانة'}.get(visitor.visitor_type, visitor.visitor_type) }}</p>
+  </div>
+  <a href="/visitors" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+<div class="grid grid-2" style="gap:20px;align-items:start;">
+
+  <!-- Info Card -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 class="card-title">معلومات الزائر</h3>
+      <span class="badge badge-{{ 'warning' if visitor.approval_status == 'pending' else ('success' if visitor.approval_status == 'approved' else 'danger') }} badge-lg">
+        {{ {'pending':'انتظار الموافقة','approved':'تمت الموافقة','rejected':'مرفوض'}.get(visitor.approval_status, visitor.approval_status) }}
+      </span>
+    </div>
+
+    {% set info = [
+      ('الاسم', visitor.full_name),
+      ('الهوية', visitor.id_number or '—'),
+      ('نوع الهوية', visitor.id_type),
+      ('الشركة', visitor.company_name or '—'),
+      ('الهاتف', visitor.phone or '—'),
+      ('البريد', visitor.email or '—'),
+      ('الغرض', visitor.purpose_of_visit or '—'),
+      ('وصول مجدول', visitor.scheduled_arrival.strftime('%Y-%m-%d %H:%M') if visitor.scheduled_arrival else '—'),
+      ('مغادرة مجدولة', visitor.scheduled_departure.strftime('%Y-%m-%d %H:%M') if visitor.scheduled_departure else '—'),
+    ] %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for label, value in info %}
+      <div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.8rem;color:var(--text-muted);">{{ label }}</span>
+        <span style="font-size:0.85rem;font-weight:500;">{{ value }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if visitor.rejection_reason %}
+    <div style="margin-top:12px;padding:10px;background:rgba(239,68,68,.1);border-radius:var(--r-sm);border-right:3px solid var(--danger);">
+      <div style="font-size:0.75rem;color:var(--danger);font-weight:600;">سبب الرفض</div>
+      <div style="font-size:0.85rem;margin-top:4px;">{{ visitor.rejection_reason }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Actions Column -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Approval Actions -->
+    {% if visitor.approval_status == 'pending' %}
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:16px;"> اتخاذ قرار</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <form method="post" action="/visitors/{{ visitor.id }}/approve" style="display:flex;gap:8px;align-items:flex-end;">
+          <div style="flex:1;">
+            <label class="form-label">صلاحية البطاقة (ساعات)</label>
+            <input type="number" name="valid_hours" value="8" min="1" max="720" class="form-control">
+          </div>
+          <button type="submit" class="btn btn-success"> موافقة</button>
+        </form>
+        <form method="post" action="/visitors/{{ visitor.id }}/reject">
+          <div class="form-group" style="margin-bottom:8px;">
+            <input type="text" name="reason" class="form-control" placeholder="سبب الرفض (اختياري)">
+          </div>
+          <button type="submit" class="btn btn-danger btn-sm"> رفض</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Check In/Out -->
+    {% if visitor.approval_status == 'approved' %}
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> تسجيل الدخول / الخروج</h3>
+      <div style="display:flex;gap:8px;">
+        <form method="post" action="/visitors/{{ visitor.id }}/checkin" style="flex:1;">
+          <input type="hidden" name="checkpoint" value="main_entrance">
+          <button type="submit" class="btn btn-success btn-sm" style="width:100%;"> دخول</button>
+        </form>
+        <form method="post" action="/visitors/{{ visitor.id }}/checkout" style="flex:1;">
+          <button type="submit" class="btn btn-danger btn-sm" style="width:100%;"> خروج</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Access Passes -->
+    {% if passes %}
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> بطاقات الدخول</h3>
+      {% for p in passes %}
+      <div style="padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-family:var(--font-mono);font-size:0.78rem;">{{ p.pass_code }}</span>
+          <span class="badge badge-{{ 'success' if p.is_active else 'ghost' }}">{{ 'نشطة' if p.is_active else 'منتهية' }}</span>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">
+          صالحة حتى: {{ p.valid_until.strftime('%Y-%m-%d %H:%M') }}
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">
+          الاستخدام: {{ p.used_count }}/{{ p.max_uses }}
+        </div>
+        {% if p.is_active %}
+        <a href="/visitors/pass/{{ p.id }}/qr" target="_blank"
+           class="btn btn-ghost btn-sm" style="margin-top:8px;width:100%;text-align:center;">
+           عرض QR Code
+        </a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Check Logs -->
+    {% if logs %}
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> سجل الدخول والخروج</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% for log in logs %}
+        <div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:{{ 'var(--success)' if log.event_type == 'check_in' else 'var(--danger)' }};">
+              {{ '→' if log.event_type == 'check_in' else '←' }}
+            </span>
+            <span style="font-size:0.8rem;font-weight:500;">{{ 'دخول' if log.event_type == 'check_in' else 'خروج' }}</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);">{{ log.checkpoint }}</span>
+          </div>
+          <span style="font-size:0.75rem;color:var(--text-muted);">{{ log.logged_at.strftime('%m/%d %H:%M') }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

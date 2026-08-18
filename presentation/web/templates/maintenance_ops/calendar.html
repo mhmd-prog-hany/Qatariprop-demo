@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}تقويم الصيانة{% endblock %}
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> تقويم الصيانة</h1>
+    <p class="page-subtitle">عرض تقويمي لأوامر العمل والصيانة الوقائية</p>
+  </div>
+  <a href="/maintenance-ops" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+<div class="card">
+  <div id="maintenanceCalendar"></div>
+</div>
+
+<!-- Legend -->
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;">
+  {% for color,label in [('#3b82f6','مفتوح'),('#f59e0b','قيد التنفيذ'),('#10b981','مكتمل'),('#ef4444','متصاعد'),('#8b5cf6','صيانة وقائية')] %}
+  <div style="display:flex;align-items:center;gap:6px;font-size:0.8rem;">
+    <div style="width:12px;height:12px;background:{{ color }};border-radius:2px;"></div>
+    <span>{{ label }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const cal = new FullCalendar.Calendar(document.getElementById('maintenanceCalendar'), {
+    initialView: 'dayGridMonth',
+    direction: 'rtl',
+    locale: 'ar',
+    headerToolbar: {
+      right: 'prev,next today',
+      center: 'title',
+      left: 'dayGridMonth,timeGridWeek,listWeek'
+    },
+    events: function(info, success, failure) {
+      fetch('/maintenance-ops/calendar/events?start=' + info.startStr + '&end=' + info.endStr)
+        .then(r => r.json())
+        .then(data => success(data))
+        .catch(failure);
+    },
+    eventClick: function(info) {
+      const id = info.event.id;
+      if (id.startsWith('wo-')) {
+        window.location.href = '/maintenance-ops/work-orders/' + id.replace('wo-', '');
+      }
+    },
+    height: 620,
+  });
+  cal.render();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}إدارة الأجهزة الذكية{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> إدارة الأجهزة الذكية</h1>
+    <p class="page-subtitle">جرد وإدارة جميع الأجهزة الذكية في عقاراتك</p>
+  </div>
+  <button onclick="document.getElementById('newDeviceModal').style.display='flex'" class="btn btn-primary">+ إضافة جهاز</button>
+</div>
+
+<!-- Filter Row -->
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+  <a href="/smart-property/devices" class="btn btn-sm {% if not type_filter and not status_filter %}btn-primary{% else %}btn-ghost{% endif %}">الكل</a>
+  {% for s,l in [('online','متصل'),('offline','منقطع')] %}
+  <a href="/smart-property/devices?status={{ s }}" class="btn btn-sm {% if status_filter == s %}btn-primary{% else %}btn-ghost{% endif %}">{{ l }}</a>
+  {% endfor %}
+  <div style="margin-right:auto;display:flex;gap:6px;flex-wrap:wrap;">
+    {% for dtype,info in device_types.items() %}
+    <a href="/smart-property/devices?device_type={{ dtype }}"
+       class="btn btn-sm {% if type_filter == dtype %}btn-primary{% else %}btn-ghost{% endif %}">
+      {{ info.label }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if devices %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px;">
+  {% for d in devices %}
+  {% set type_info = device_types.get(d.device_type, {}) %}
+  <a href="/smart-property/devices/{{ d.id }}" style="text-decoration:none;">
+    <div class="card" style="border-top:3px solid {% if d.status == 'online' %}var(--success){% elif d.status == 'offline' %}var(--danger){% else %}var(--border){% endif %};">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:1.8rem;">{{ type_info.get('icon','') }}</div>
+          <div>
+            <div style="font-weight:600;color:var(--text);">{{ d.device_name }}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">{{ type_info.get('label', d.device_type) }}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:{% if d.status == 'online' %}var(--success){% elif d.status == 'offline' %}var(--danger){% else %}var(--warning){% endif %};"></div>
+          <span style="font-size:0.7rem;color:var(--text-muted);">{{ {'online':'متصل','offline':'منقطع','decommissioned':'خارج الخدمة'}.get(d.status, d.status) }}</span>
+        </div>
+      </div>
+
+      <!-- Health Bar -->
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+          <span style="font-size:0.7rem;color:var(--text-muted);">الحالة الصحية</span>
+          <span style="font-size:0.7rem;font-weight:600;">{{ d.health_score }}%</span>
+        </div>
+        <div style="height:4px;background:var(--border);border-radius:2px;">
+          <div style="width:{{ d.health_score }}%;height:100%;background:{% if d.health_score >= 80 %}var(--success){% elif d.health_score >= 60 %}var(--warning){% else %}var(--danger){% endif %};border-radius:2px;"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.75rem;">
+        <div style="padding:6px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+          <span style="color:var(--text-muted);">الموقع:</span>
+          <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ d.installation_location or '—' }}</div>
+        </div>
+        {% if d.battery_level is not none %}
+        <div style="padding:6px;background:{% if d.battery_level < 20 %}rgba(239,68,68,.1){% else %}var(--bg-card-2){% endif %};border-radius:var(--r-sm);">
+          <span style="color:var(--text-muted);">البطارية:</span>
+          <div style="font-weight:500;color:{% if d.battery_level < 20 %}var(--danger){% else %}var(--text){% endif %};"> {{ d.battery_level }}%</div>
+        </div>
+        {% else %}
+        <div style="padding:6px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+          <span style="color:var(--text-muted);">الجهة المصنعة:</span>
+          <div style="font-weight:500;">{{ d.manufacturer or '—' }}</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if d.last_heartbeat_at %}
+      <div style="margin-top:8px;font-size:0.7rem;color:var(--text-muted);">
+        آخر اتصال: {{ d.last_heartbeat_at.strftime('%Y-%m-%d %H:%M') }}
+      </div>
+      {% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if total_pages > 1 %}
+<div style="display:flex;justify-content:center;gap:8px;margin-top:8px;">
+  {% for p in range(1, total_pages + 1) %}
+  <a href="?page={{ p }}{% if type_filter %}&device_type={{ type_filter }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+     class="btn btn-sm {% if p == page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card" style="text-align:center;padding:60px;">
+  <div style="font-size:3rem;margin-bottom:16px;"></div>
+  <h3>لا توجد أجهزة مسجلة</h3>
+  <p style="color:var(--text-muted);margin-bottom:20px;">ابدأ بإضافة أجهزتك الذكية لتتمكن من مراقبتها وإدارتها.</p>
+  <button onclick="document.getElementById('newDeviceModal').style.display='flex'" class="btn btn-primary">+ إضافة جهاز</button>
+</div>
+{% endif %}
+
+<!-- New Device Modal -->
+<div id="newDeviceModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="width:500px;max-width:100%;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="margin:0;">إضافة جهاز ذكي</h3>
+      <button onclick="document.getElementById('newDeviceModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+    </div>
+    <form method="post" action="/smart-property/devices/new">
+      <div class="form-group">
+        <label class="form-label">اسم الجهاز *</label>
+        <input type="text" name="device_name" class="form-control" required placeholder="مثال: قفل باب المدخل الرئيسي">
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">نوع الجهاز</label>
+          <select name="device_type" class="form-control">
+            {% for dtype, info in device_types.items() %}
+            <option value="{{ dtype }}">{{ info.get('icon','') }} {{ info.get('label', dtype) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">العقار</label>
+          <select name="property_id" class="form-control">
+            <option value="0">— اختياري —</option>
+            {% for p in properties %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">الشركة المصنعة</label>
+          <input type="text" name="manufacturer" class="form-control" placeholder="مثال: Yale, Schlage">
+        </div>
+        <div class="form-group">
+          <label class="form-label">الموديل</label>
+          <input type="text" name="model" class="form-control">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">موقع التركيب</label>
+        <input type="text" name="installation_location" class="form-control" placeholder="مثال: المدخل الرئيسي، الطابق الأول">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">إضافة الجهاز</button>
+        <button type="button" onclick="document.getElementById('newDeviceModal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

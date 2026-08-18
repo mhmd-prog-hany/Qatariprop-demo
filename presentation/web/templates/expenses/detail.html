@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}تفاصيل المصروف{% endblock %}
+{% block page_title %}تفاصيل المصروف{% endblock %}
+
+{% block header_actions %}
+<a href="/expenses" class="btn btn-ghost btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;max-width:960px;">
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <div class="card" style="padding:24px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <span class="badge badge-{{ expense.status.value }}" style="margin-bottom:10px;"><span class="badge-dot"></span>
+            {% if expense.status.value == 'pending' %}معلق{% elif expense.status.value == 'paid' %}مدفوع{% elif expense.status.value == 'approved' %}موافق{% else %}{{ expense.status.value }}{% endif %}
+          </span>
+          <h2 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.02em;">{{ expense.description }}</h2>
+        </div>
+        <div style="text-align:left;">
+          <div style="font-size:1.875rem;font-weight:900;color:var(--brand);letter-spacing:-0.04em;line-height:1;">{{ '{:,.0f}'.format(expense.amount.amount) }}</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">{{ expense.amount.currency }}</div>
+        </div>
+      </div>
+      <div class="detail-row"><span class="detail-key">الفئة</span><span class="detail-val">{{ expense.category.name if expense.category else '—' }}</span></div>
+      <div class="detail-row"><span class="detail-key">المورد</span><span class="detail-val">{{ expense.vendor.name if expense.vendor else '—' }}</span></div>
+      <div class="detail-row"><span class="detail-key">العقار</span><span class="detail-val">{{ expense.property.name if expense.property else '—' }}</span></div>
+      <div class="detail-row"><span class="detail-key">تاريخ المصروف</span><span class="detail-val">{{ expense.expense_date.strftime('%d/%m/%Y') if expense.expense_date else '—' }}</span></div>
+      {% if expense.notes %}
+      <div class="detail-row"><span class="detail-key">ملاحظات</span><span class="detail-val" style="font-size:0.875rem;line-height:1.6;">{{ expense.notes }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <div class="card" style="padding:20px;">
+      <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">الإجراءات</div>
+      {% if expense.status.value == 'pending' %}
+      <form method="post" action="/expenses/{{ expense.id }}/approve" style="margin-bottom:8px;">
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          اعتماد المصروف
+        </button>
+      </form>
+      <form method="post" action="/expenses/{{ expense.id }}/reject">
+        <button type="submit" class="btn btn-danger" style="width:100%;justify-content:center;">رفض</button>
+      </form>
+      {% elif expense.status.value == 'approved' %}
+      <form method="post" action="/expenses/{{ expense.id }}/mark-paid">
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">تسجيل كمدفوع</button>
+      </form>
+      {% endif %}
+      <div style="padding-top:12px;margin-top:12px;border-top:1px solid var(--border);">
+        <a href="/expenses/{{ expense.id }}/edit" class="btn btn-ghost" style="width:100%;justify-content:center;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          تعديل
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "QatariProp PostgreSQL",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "qatariprop",
+      "Username": "qatariprop",
+      "SSLMode": "prefer",
+      "Comment": "QatariProp production database"
+    }
+  }
+}

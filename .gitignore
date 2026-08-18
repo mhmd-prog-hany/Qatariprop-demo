@@ -1,0 +1,58 @@
+# ============================================================
+# QatariProp — .gitignore
+# NEVER commit secrets or local environment files
+# ============================================================
+
+# ── Secrets & Environment ────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.p12
+*.pfx
+
+# ── Python ───────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ── Virtual environments ──────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ── IDEs ─────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Logs & runtime ───────────────────────────────────────────
+logs/
+*.log
+uploads/
+reports/
+backups/
+
+# ── Docker ───────────────────────────────────────────────────
+docker-compose.override.yml
+
+# ── Database ─────────────────────────────────────────────────
+*.sqlite
+*.db
+.env.*
+!.env.example

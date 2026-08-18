@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}{{ device.device_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ type_info.get('icon','') }} {{ device.device_name }}</h1>
+    <p class="page-subtitle">{{ device.device_code }} · {{ type_info.get('label', device.device_type) }}</p>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="/smart-property/devices" class="btn btn-ghost btn-sm">← رجوع</a>
+    {% if device.device_type == 'smart_lock' %}
+    <button onclick="remoteUnlock({{ device.id }})" class="btn btn-warning btn-sm"> فتح عن بُعد</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2" style="gap:20px;align-items:start;">
+
+  <!-- Device Status Card -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h3 class="card-title">حالة الجهاز</h3>
+      <span class="badge badge-{{ 'success' if device.status == 'online' else ('danger' if device.status == 'offline' else 'ghost') }}">
+        {{ {'online':'متصل','offline':'منقطع','decommissioned':'خارج الخدمة'}.get(device.status, device.status) }}
+      </span>
+    </div>
+
+    <!-- Health Score Ring -->
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="display:inline-flex;flex-direction:column;align-items:center;">
+        <div style="width:80px;height:80px;border-radius:50%;border:6px solid {% if device.health_score >= 80 %}var(--success){% elif device.health_score >= 60 %}var(--warning){% else %}var(--danger){% endif %};display:flex;align-items:center;justify-content:center;">
+          <span style="font-size:1.3rem;font-weight:700;">{{ device.health_score }}%</span>
+        </div>
+        <span style="font-size:0.75rem;color:var(--text-muted);margin-top:6px;">الحالة الصحية</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for label, value in [
+        ('كود الجهاز', device.device_code),
+        ('الشركة المصنعة', device.manufacturer or '—'),
+        ('الموديل', device.model or '—'),
+        ('الإصدار', device.firmware_version or '—'),
+        ('MAC Address', device.mac_address or '—'),
+        ('عنوان IP', device.ip_address or '—'),
+        ('موقع التركيب', device.installation_location or '—'),
+        ('آخر اتصال', device.last_heartbeat_at.strftime('%Y-%m-%d %H:%M') if device.last_heartbeat_at else '—'),
+        ('انقطاعات (30 يوم)', device.offline_count_30d|string),
+      ] %}
+      <div style="display:flex;justify-content:space-between;padding:7px 10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.78rem;color:var(--text-muted);">{{ label }}</span>
+        <span style="font-size:0.8rem;font-weight:500;">{{ value }}</span>
+      </div>
+      {% endfor %}
+      {% if device.battery_level is not none %}
+      <div style="padding:7px 10px;background:{% if device.battery_level < 20 %}rgba(239,68,68,.1){% else %}var(--bg-card-2){% endif %};border-radius:var(--r-sm);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:0.78rem;color:var(--text-muted);">البطارية</span>
+          <span style="font-size:0.8rem;font-weight:500;color:{% if device.battery_level < 20 %}var(--danger){% else %}var(--text){% endif %};">{{ device.battery_level }}%</span>
+        </div>
+        <div style="height:4px;background:var(--border);border-radius:2px;">
+          <div style="width:{{ device.battery_level }}%;height:100%;background:{% if device.battery_level < 20 %}var(--danger){% elif device.battery_level < 50 %}var(--warning){% else %}var(--success){% endif %};border-radius:2px;"></div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Access Rules & Events -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Access Rules -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title"> قواعد الوصول ({{ rules|length }})</h3>
+        <a href="/smart-property/access-rules" class="btn btn-ghost btn-sm">+ إضافة</a>
+      </div>
+      {% if rules %}
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% for r in rules %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+          <div>
+            <div style="font-size:0.85rem;font-weight:500;">{{ r.rule_name }}</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">
+              {{ r.subject_type }} · {{ r.access_type }}
+              {% if r.valid_until %} · حتى {{ r.valid_until.strftime('%m/%d') }}{% endif %}
+            </div>
+          </div>
+          <button onclick="toggleRule({{ r.id }}, this)"
+                  class="btn btn-sm {% if r.is_active %}btn-success{% else %}btn-ghost{% endif %}">
+            {{ 'نشط' if r.is_active else 'موقوف' }}
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:20px;">لا توجد قواعد وصول</p>
+      {% endif %}
+    </div>
+
+    <!-- Recent Access Events -->
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> آخر أحداث الوصول</h3>
+      {% if events %}
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        {% for ev in events %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:{% if ev.is_anomaly %}rgba(239,68,68,.08){% else %}var(--bg-card-2){% endif %};border-radius:var(--r-sm);">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:{{ 'var(--success)' if ev.access_granted else 'var(--danger)' }};font-weight:700;">
+              {{ '' if ev.access_granted else '' }}
+            </span>
+            <div>
+              <div style="font-size:0.8rem;font-weight:500;">{{ ev.actor_name or ev.actor_type or 'مجهول' }}</div>
+              <div style="font-size:0.7rem;color:var(--text-muted);">{{ ev.event_type.replace('_',' ') }} · {{ ev.method_used or '—' }}</div>
+            </div>
+          </div>
+          <div style="text-align:left;">
+            <div style="font-size:0.7rem;color:var(--text-muted);">{{ ev.occurred_at.strftime('%m/%d %H:%M') }}</div>
+            {% if ev.is_anomaly %}<div style="font-size:0.65rem;color:var(--danger);"> شاذ</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--text-muted);text-align:center;padding:20px;font-size:0.85rem;">لا توجد أحداث وصول</p>
+      {% endif %}
+    </div>
+
+    <!-- IoT Events -->
+    {% if iot_events %}
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> تدفق أحداث IoT</h3>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        {% for ev in iot_events[:10] %}
+        <div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+          <div>
+            <span class="badge badge-{% if ev.severity == 'critical' %}danger{% elif ev.severity == 'high' %}warning{% elif ev.severity == 'info' %}ghost{% else %}primary{% endif %}" style="font-size:0.65rem;">{{ ev.severity }}</span>
+            <span style="font-size:0.8rem;margin-right:6px;">{{ ev.event_type.replace('_',' ') }}</span>
+          </div>
+          <span style="font-size:0.7rem;color:var(--text-muted);">{{ ev.occurred_at.strftime('%H:%M:%S') }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<div id="unlockStatus" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 24px;box-shadow:var(--shadow-lg);display:none;z-index:1000;font-size:0.875rem;"></div>
+
+<script>
+async function remoteUnlock(deviceId) {
+  const status = document.getElementById('unlockStatus');
+  status.textContent = '⏳ جارٍ إرسال أمر الفتح...';
+  status.style.display = 'block';
+  try {
+    const r = await fetch('/smart-property/devices/' + deviceId + '/remote-unlock', {method:'POST'});
+    const d = await r.json();
+    status.textContent = d.success ? ' ' + d.message : ' ' + (d.error || 'فشل');
+    status.style.color = d.success ? 'var(--success)' : 'var(--danger)';
+  } catch(e) {
+    status.textContent = ' فشل الاتصال';
+    status.style.color = 'var(--danger)';
+  }
+  setTimeout(() => { status.style.display = 'none'; }, 3000);
+}
+
+async function toggleRule(ruleId, btn) {
+  const r = await fetch('/smart-property/access-rules/' + ruleId + '/toggle', {method:'POST'});
+  const d = await r.json();
+  if (d.success) {
+    btn.textContent = d.is_active ? 'نشط' : 'موقوف';
+    btn.className = 'btn btn-sm ' + (d.is_active ? 'btn-success' : 'btn-ghost');
+  }
+}
+</script>
+{% endblock %}

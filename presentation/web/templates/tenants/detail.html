@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ tenant.full_name }}{% endblock %}
+{% block page_title %}{{ tenant.full_name }}{% endblock %}
+
+{% block header_actions %}
+<a href="/tenants" class="btn btn-ghost btn-sm">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+  </svg>
+  رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;max-width:960px;">
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <div class="card" style="padding:24px;">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;">
+        <div class="avatar avatar-lg">{{ tenant.full_name[0]|upper if tenant.full_name else '?' }}</div>
+        <div>
+          <h2 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.02em;">{{ tenant.full_name }}</h2>
+          {% if tenant.full_name_ar %}<div style="font-size:0.875rem;color:var(--text-muted);margin-top:2px;">{{ tenant.full_name_ar }}</div>{% endif %}
+          <span class="badge {% if tenant.is_active %}badge-active{% else %}badge-inactive{% endif %}" style="margin-top:8px;">
+            <span class="badge-dot"></span>{{ 'نشط' if tenant.is_active else 'غير نشط' }}
+          </span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;">
+        {% for label, value in [
+          ('البريد الإلكتروني', tenant.email or '—'),
+          ('الهاتف', tenant.phone or '—'),
+          ('الجنسية', tenant.nationality or '—'),
+          ('رقم الهوية', tenant.national_id or '—'),
+        ] %}
+        <div class="detail-row" style="grid-column:span 1;">
+          <span class="detail-key">{{ label }}</span>
+          <span class="detail-val">{{ value }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    <div class="card" style="padding:20px;">
+      <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">معلومات الطوارئ</div>
+      <div class="metric-row"><span class="metric-label">جهة الاتصال</span><span class="metric-value">{{ tenant.emergency_contact_name or '—' }}</span></div>
+      <div class="metric-row"><span class="metric-label">الهاتف</span><span class="metric-value">{{ tenant.emergency_contact_phone or '—' }}</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

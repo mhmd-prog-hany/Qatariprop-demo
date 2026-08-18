@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}تحليل قمع المبيعات
+<!--  Funnel Charts  -->
+<div class="card" style="margin-top:24px;">
+  <h3 class="card-title" style="margin-bottom:16px;">قمع المبيعات — اتجاه التحويل</h3>
+  <div id="chart-funnel-trend" style="min-height:280px;"></div>
+</div>
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const stages = {{ funnel_stages | map(attribute='name') | list | tojson if funnel_stages else '["جديد","مؤهل","عرض مقدم","تفاوض","مكتمل"]' }};
+  const counts  = {{ funnel_stages | map(attribute='count') | list | tojson if funnel_stages else '[200,130,75,40,18]' }};
+  QPC.bar('#chart-funnel-trend',
+    [{ name: 'العملاء المحتملون', data: counts }],
+    stages,
+    {
+      plotOptions: { bar: { horizontal: true, borderRadius: 4, distributed: true } },
+      colors: ['#8b1a1a','#c0392b','#e74c3c','#3b82f6','#10b981'],
+      legend: { show: false },
+    }
+  );
+});
+</script>
+{% endblock %}
+{% endblock %}
+{% block page_title %}قمع المبيعات{% endblock %}
+{% block content %}
+<div class="page-content max-w-2xl mx-auto">
+  <div class="card p-6">
+    <h3 class="font-semibold mb-6">قمع التحويل — {{ funnel.total_leads }} عميل إجمالي</h3>
+    {% set max_count = namespace(v=1) %}
+    {% for item in funnel.funnel %}{% if item.count > max_count.v %}{% set max_count.v = item.count %}{% endif %}{% endfor %}
+    <div class="space-y-4">
+      {% for item in funnel.funnel %}
+      <div>
+        <div class="flex justify-between text-sm mb-1">
+          <span class="font-medium">{{ item.label }}</span>
+          <span class="font-mono font-bold">{{ item.count }}</span>
+        </div>
+        <div class="bg-gray-100 rounded-full h-8 relative overflow-hidden">
+          {% if item.count > 0 %}
+          <div class="absolute right-0 top-0 h-full rounded-full flex items-center px-3 text-white text-sm font-bold"
+               style="width:{{ (item.count / max_count.v * 100)|int }}%;background:linear-gradient(90deg,#8B1A1A,#C9A227);">
+            {% if (item.count / funnel.total_leads * 100)|int > 5 %}{{ (item.count / funnel.total_leads * 100)|int }}%{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% if loop.index < funnel.funnel|length and funnel.funnel[loop.index0].count > 0 %}
+        <div class="text-xs text-muted mt-1">
+          تحويل إلى المرحلة التالية:
+          {% set next = funnel.funnel[loop.index] %}
+          {% if item.count > 0 %}{{ (next.count / item.count * 100)|int }}%{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

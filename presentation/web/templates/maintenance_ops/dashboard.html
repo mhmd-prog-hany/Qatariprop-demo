@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}مركز الصيانة{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> مركز عمليات الصيانة</h1>
+    <p class="page-subtitle">إدارة متكاملة لأوامر العمل والصيانة الوقائية والفنيين</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/maintenance-ops/work-orders" class="btn btn-ghost btn-sm">أوامر العمل</a>
+    <a href="/maintenance-ops/schedules" class="btn btn-ghost btn-sm">الصيانة الوقائية</a>
+    <a href="/maintenance-ops/technicians" class="btn btn-ghost btn-sm">الفنيون</a>
+    <a href="/maintenance-ops/calendar" class="btn btn-ghost btn-sm"> التقويم</a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-value">{{ kpis.total_work_orders }}</div>
+    <div class="stat-label">إجمالي أوامر العمل</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:var(--warning);">{{ kpis.open }}</div>
+    <div class="stat-label">مفتوحة</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:var(--brand);">{{ kpis.in_progress }}</div>
+    <div class="stat-label">قيد التنفيذ</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:{{ 'var(--danger)' if kpis.overdue > 0 else 'var(--success)' }};">{{ kpis.overdue }}</div>
+    <div class="stat-label">متأخرة</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value" style="color:var(--success);">{{ kpis.completion_rate_pct }}%</div>
+    <div class="stat-label">معدل الإنجاز</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ kpis.upcoming_preventive_7d }}</div>
+    <div class="stat-label">صيانة وقائية (7 أيام)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ kpis.avg_completion_hours or '—' }}</div>
+    <div class="stat-label">متوسط وقت الإنجاز (ساعة)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ "{:,.0f}".format(kpis.total_cost_qar) }}</div>
+    <div class="stat-label">تكلفة الصيانة (QAR)</div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="gap:20px;">
+
+  <!-- Open Work Orders -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"> أوامر العمل المفتوحة</h3>
+      <a href="/maintenance-ops/work-orders?status=open" class="btn btn-ghost btn-sm">عرض الكل</a>
+    </div>
+    {% if open_wos %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for wo in open_wos %}
+      <a href="/maintenance-ops/work-orders/{{ wo.id }}"
+         style="display:block;padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);text-decoration:none;border-right:3px solid {{ {'critical':'var(--danger)','high':'var(--warning)','medium':'var(--brand)','low':'var(--text-muted)'}.get(wo.priority,'var(--brand)') }};">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-weight:600;color:var(--text);font-size:0.875rem;">{{ wo.title[:50] }}</span>
+          <span class="badge badge-{{ 'danger' if wo.priority == 'critical' else ('warning' if wo.priority == 'high' else 'primary') }}">
+            {{ {'critical':'حرج','high':'مرتفع','medium':'متوسط','low':'منخفض'}.get(wo.priority, wo.priority) }}
+          </span>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">{{ wo.work_order_number }} · {{ wo.work_type }}</div>
+        {% if wo.sla_breached %}
+        <div style="font-size:0.7rem;color:var(--danger);margin-top:4px;"> تجاوز SLA</div>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:30px;color:var(--text-muted);"> لا توجد أوامر عمل مفتوحة</div>
+    {% endif %}
+  </div>
+
+  <!-- Upcoming Preventive Maintenance -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"> الصيانة الوقائية القادمة</h3>
+      <a href="/maintenance-ops/schedules" class="btn btn-ghost btn-sm">إدارة</a>
+    </div>
+    {% if upcoming_pm %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for s in upcoming_pm[:8] %}
+      <div style="padding:10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:0.875rem;font-weight:600;">{{ s.schedule_name[:50] }}</span>
+          <span style="font-size:0.75rem;color:{% if s.next_due_at and s.next_due_at < now() %}var(--danger){% else %}var(--text-muted){% endif %};">
+            {{ s.next_due_at.strftime('%Y-%m-%d') if s.next_due_at else '—' }}
+          </span>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">{{ s.category }} · {{ s.frequency }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:30px;color:var(--text-muted);"> لا توجد صيانة وقائية قادمة</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!--  Analytics Charts  -->
+<div class="charts-grid-2" style="margin-top:24px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">توزيع أوامر العمل حسب الحالة</h3>
+    <div id="chart-wo-status" style="min-height:260px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">اتجاه أوامر العمل (6 أشهر)</h3>
+    <div id="chart-wo-trend" style="min-height:260px;"></div>
+  </div>
+</div>
+
+<div class="charts-grid-2" style="margin-top:16px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">توزيع الأولوية</h3>
+    <div id="chart-priority" style="min-height:240px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">أداء الفنيين (%)</h3>
+    <div id="chart-technicians" style="min-height:240px;display:flex;align-items:center;justify-content:center;">
+      <span style="color:var(--text-muted);font-size:0.875rem;">لا توجد بيانات فنيين</span>
+    </div>
+  </div>
+</div>
+
+
+<!-- Quick Actions -->
+<div class="card" style="margin-top:20px;">
+  <h3 class="card-title" style="margin-bottom:16px;">إجراءات سريعة</h3>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a href="/maintenance-ops/work-orders" class="btn btn-primary">+ أمر عمل جديد</a>
+    <a href="/maintenance-ops/schedules" class="btn btn-ghost">+ جدول صيانة وقائية</a>
+    <a href="/maintenance-ops/technicians" class="btn btn-ghost">+ إضافة فني</a>
+    <a href="/maintenance-ops/assets" class="btn btn-ghost"> إدارة الأصول</a>
+    <a href="/maintenance-ops/calendar" class="btn btn-ghost"> التقويم</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  //  Work Orders by Status — Donut Chart 
+  QPC.donut(
+    '#chart-wo-status',
+    ['مفتوحة', 'قيد التنفيذ', 'مكتملة', 'ملغاة'],
+    [
+      {{ kpis.open or 0 }},
+      {{ kpis.in_progress or 0 }},
+      {{ kpis.completed or 0 }},
+      {{ kpis.cancelled or 0 }},
+    ],
+    { colors: ['#f59e0b','#3b82f6','#10b981','#6b7280'] }
+  );
+
+  //  Work Orders Trend — Area Chart (last 6 months) 
+  QPC.area(
+    '#chart-wo-trend',
+    [{ name: 'أوامر العمل', data: {{ monthly_counts | tojson if monthly_counts else '[0,0,0,0,0,0]' }} }],
+    {{ monthly_labels | tojson if monthly_labels else '["يناير","فبراير","مارس","أبريل","مايو","يونيو"]' }},
+    { colors: ['#8b1a1a'] }
+  );
+
+  //  Priority Distribution — Bar Chart 
+  QPC.bar(
+    '#chart-priority',
+    [{ name: 'عدد الأوامر', data: [
+      {{ kpis.critical or 0 }},
+      {{ kpis.high or 0 }},
+      {{ kpis.medium or 0 }},
+      {{ kpis.low or 0 }},
+    ]}],
+    ['حرج', 'عالي', 'متوسط', 'منخفض'],
+    { colors: ['#ef4444','#f97316','#f59e0b','#22c55e'] }
+  );
+
+  //  Technician Performance — Radial Bars 
+  const techData = {{ technician_performance | tojson if technician_performance else '[]' }};
+  if (techData.length && document.querySelector('#chart-technicians')) {
+    new ApexCharts(document.querySelector('#chart-technicians'), Object.assign(
+      {},
+      {
+        series: techData.map(t => t.completion_rate || 0),
+        labels: techData.map(t => t.name || ''),
+        chart: { type: 'radialBar', height: 280, background: 'transparent', toolbar: { show: false } },
+        colors: ['#8b1a1a','#3b82f6','#10b981','#f59e0b'],
+        plotOptions: { radialBar: { dataLabels: { name: { fontSize: '12px' }, value: { fontSize: '13px', formatter: v => v + '%' } } } },
+        theme: { mode: document.documentElement.dataset.theme || 'dark' },
+        legend: { show: true, position: 'bottom', fontFamily: "'IBM Plex Sans Arabic','Cairo',sans-serif", labels: { colors: '#8b9cba' } },
+      }
+    )).render();
+  }
+});
+</script>
+{% endblock %}

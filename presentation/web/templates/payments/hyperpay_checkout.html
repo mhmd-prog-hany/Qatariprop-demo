@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}دفع HyperPay{% endblock %}
+{% block page_title %}بوابة الدفع — HyperPay{% endblock %}
+
+{% block content %}
+<div style="max-width:500px;margin:0 auto;">
+  <div class="card" style="overflow:hidden;">
+    <div style="background:linear-gradient(135deg,#1A3C5E,#0f2033);padding:1.75rem;color:#fff;text-align:center;">
+      <div style="font-size:0.7rem;font-weight:700;color:rgba(201,162,39,0.9);letter-spacing:0.1em;margin-bottom:0.5rem;">SECURE PAYMENT</div>
+      <h2 style="font-size:1.25rem;font-weight:800;margin:0 0 0.25rem;">بوابة الدفع الآمنة</h2>
+      <p style="font-size:0.8rem;color:rgba(255,255,255,0.6);margin:0;">تشفير SSL — HyperPay</p>
+    </div>
+    <div style="padding:1.5rem;">
+      <div id="payment-form-container">
+        <form action="/payments/callback" class="paymentWidgets" data-brands="VISA MASTER AMEX MADA"></form>
+      </div>
+      <div id="payment-loading" style="text-align:center;padding:2rem;">
+        <div style="width:36px;height:36px;border:3px solid var(--border);border-top-color:#1A3C5E;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 1rem;"></div>
+        <div style="font-size:0.875rem;color:var(--text-muted);">جاري تحميل نموذج الدفع...</div>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:1rem;text-align:center;font-size:0.75rem;color:var(--text-muted);">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:inline;vertical-align:middle;margin-left:4px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    جميع المعاملات مؤمنة ومشفرة بالكامل
+  </div>
+</div>
+
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+.wpwl-form { font-family: 'IBM Plex Sans Arabic', sans-serif !important; direction: rtl; }
+.wpwl-button-pay { background: linear-gradient(135deg, #1A3C5E, #0f2033) !important; border-radius: 8px !important; }
+</style>
+
+<script>
+  var wpwlOptions = {
+    locale: "ar",
+    style: "card",
+    onReady: function() {
+      document.getElementById('payment-loading').style.display = 'none';
+    }
+  };
+</script>
+<script async src="{{ hyperpay_base_url }}/v1/paymentWidgets.js?checkoutId={{ checkout_id }}"></script>
+
+{% endblock %}

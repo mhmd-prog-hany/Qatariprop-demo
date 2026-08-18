@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}استيراد / تصدير{% endblock %}
+{% block page_title %}استيراد وتصدير البيانات{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;">
+
+  {# Import card #}
+  <div class="card" style="padding:24px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <div style="width:44px;height:44px;background:rgba(26,60,94,0.1);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A3C5E" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </div>
+      <div>
+        <h3 style="font-size:1rem;font-weight:700;color:var(--text-primary);">استيراد البيانات</h3>
+        <p style="font-size:0.75rem;color:var(--text-muted);">رفع ملفات Excel أو CSV</p>
+      </div>
+    </div>
+    <form method="post" action="/import-export/import" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="form-field">
+        <label class="label">نوع البيانات</label>
+        <select name="import_type" class="input">
+          <option value="properties">العقارات</option>
+          <option value="tenants">المستأجرون</option>
+          <option value="payments">المدفوعات</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="label">الملف</label>
+        <input type="file" name="file" accept=".xlsx,.csv" class="input" style="padding:7px;" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="justify-content:center;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        استيراد
+      </button>
+    </form>
+  </div>
+
+  {# Export card #}
+  <div class="card" style="padding:24px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <div style="width:44px;height:44px;background:rgba(22,163,74,0.1);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div>
+        <h3 style="font-size:1rem;font-weight:700;color:var(--text-primary);">تصدير البيانات</h3>
+        <p style="font-size:0.75rem;color:var(--text-muted);">تحميل البيانات بصيغة Excel</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for label, url, color in [
+        ('تصدير العقارات', '/import-export/export/properties', '#8B1A1A'),
+        ('تصدير المستأجرين', '/import-export/export/tenants', '#1A3C5E'),
+        ('تصدير المدفوعات', '/import-export/export/payments', '#16a34a'),
+        ('تصدير المصروفات', '/import-export/export/expenses', '#C9A227'),
+      ] %}
+      <a href="{{ url }}" class="btn btn-secondary" style="justify-content:flex-start;width:100%;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ color }}" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        {{ label }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

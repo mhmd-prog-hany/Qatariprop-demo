@@ -1,0 +1,67 @@
+{
+  "title": "QatariProp — Security Dashboard",
+  "uid": "qp-security",
+  "tags": ["qatariprop", "security"],
+  "timezone": "Asia/Qatar",
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "title": "Failed Logins (1h)", "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_auth_login_attempts_total{result='failure'}[1h]))", "legendFormat": "Failed"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps": [{"color": "green","value":null},{"color":"yellow","value":10},{"color":"red","value":50}]}}}
+    },
+    {
+      "id": 2, "title": "Account Lockouts (1h)", "type": "stat",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_auth_lockouts_total[1h]))", "legendFormat": "Lockouts"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps": [{"color":"green","value":null},{"color":"red","value":1}]}}}
+    },
+    {
+      "id": 3, "title": "Rate Limit Violations (1h)", "type": "stat",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_rate_limit_hits_total[1h]))", "legendFormat": "Violations"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps": [{"color":"green","value":null},{"color":"yellow","value":100},{"color":"red","value":500}]}}}
+    },
+    {
+      "id": 4, "title": "Blocked Requests (1h)", "type": "stat",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_rate_limit_blocked_requests_total[1h]))", "legendFormat": "Blocked"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps": [{"color":"green","value":null},{"color":"yellow","value":50},{"color":"red","value":200}]}}}
+    },
+    {
+      "id": 5, "title": "Login Attempts Over Time",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(qatariprop_auth_login_attempts_total{result='success'}[5m]))*300", "legendFormat": "Success"},
+        {"expr": "sum(rate(qatariprop_auth_login_attempts_total{result='failure'}[5m]))*300", "legendFormat": "Failure"}
+      ]
+    },
+    {
+      "id": 6, "title": "Rate Limit Blocks by Type",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(qatariprop_rate_limit_blocked_requests_total[5m])) by (reason)", "legendFormat": "{{reason}}"}
+      ]
+    },
+    {
+      "id": 7, "title": "JWT Tokens Issued",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(qatariprop_auth_tokens_issued_total[5m])) by (type)", "legendFormat": "{{type}}"}
+      ]
+    },
+    {
+      "id": 8, "title": "Lockouts by Reason",
+      "type": "piechart",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "sum(increase(qatariprop_auth_lockouts_total[24h])) by (reason)", "legendFormat": "{{reason}}"}
+      ]
+    }
+  ]
+}

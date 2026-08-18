@@ -1,0 +1,51 @@
+# monitoring/prometheus/prometheus.yml
+# Prometheus scrape configuration for QatariProp
+# Phase 4 — Observability Platform
+
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: '${APP_ENV:-production}'
+    application: 'qatariprop'
+
+rule_files:
+  - "alerts.yml"
+
+scrape_configs:
+
+  #  QatariProp Application 
+  - job_name: 'qatariprop'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['app:8000']
+        labels:
+          service: 'qatariprop-api'
+
+  #  PostgreSQL Exporter 
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+        labels:
+          service: 'postgresql'
+
+  #  Redis Exporter 
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+        labels:
+          service: 'redis'
+
+  #  Node/Host Metrics 
+  - job_name: 'node'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          service: 'host'
+
+  #  Prometheus self-monitoring 
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

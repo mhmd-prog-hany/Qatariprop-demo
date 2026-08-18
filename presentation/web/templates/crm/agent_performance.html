@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}أداء الوكلاء
+<!--  Agent Charts  -->
+<div class="charts-grid-2" style="margin-top:24px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">إنتاجية الوكيل الشهرية</h3>
+    <div id="chart-agent-monthly" style="min-height:260px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">معدل نجاح الصفقات</h3>
+    <div id="chart-agent-winrate" style="min-height:260px;"></div>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const months = {{ months_labels | tojson if months_labels else '["يناير","فبراير","مارس","أبريل","مايو","يونيو"]' }};
+  const deals  = {{ monthly_deals | tojson if monthly_deals else '[3,5,2,7,4,6]' }};
+  QPC.bar('#chart-agent-monthly', [{ name: 'صفقات مكتملة', data: deals }], months, { colors: ['#8b5cf6'] });
+
+  const wr = {{ win_rate | round(1) if win_rate else '42.5' }};
+  QPC.radial('#chart-agent-winrate', wr, 'معدل الفوز', '#10b981');
+});
+</script>
+{% endblock %}
+{% endblock %}
+{% block page_title %}أداء الوكلاء{% endblock %}
+{% block content %}
+<div class="page-content">
+  <div class="card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>الوكيل</th>
+            <th>عملاء مُسندون</th>
+            <th>صفقات فاز</th>
+            <th>الإيرادات</th>
+            <th>معدل الفوز</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if not agent_rows %}
+          <tr><td colspan="5" class="text-center text-muted py-8">لا توجد بيانات</td></tr>
+          {% endif %}
+          {% for row in agent_rows %}
+          <tr>
+            <td class="font-medium">وكيل #{{ row.agent_id }}</td>
+            <td class="font-mono">{{ row.leads or 0 }}</td>
+            <td class="font-mono text-success">{{ row.won or 0 }}</td>
+            <td class="font-mono text-brand font-bold">{{ '{:,.0f}'.format(row.revenue or 0) }} ر.ق</td>
+            <td>
+              <div class="flex items-center gap-2">
+                <div class="w-20 bg-gray-200 rounded h-2">
+                  <div class="h-2 rounded bg-brand" style="width:{{ [row.win_rate or 0, 100]|min|int }}%"></div>
+                </div>
+                <span class="text-sm">{{ '{:.1f}'.format(row.win_rate or 0) }}%</span>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

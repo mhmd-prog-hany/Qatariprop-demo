@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}إدارة المصروفات{% endblock %}
+{% block page_title %}إدارة المصروفات{% endblock %}
+
+{% block header_actions %}
+<a href="/expenses/vendors/list" class="btn btn-ghost btn-sm">الموردون</a>
+<a href="/expenses/new" class="btn btn-primary btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  مصروف جديد
+</a>
+{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.44.0/dist/apexcharts.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+{# Summary cards #}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px;">
+  {% for label, val, color, icon_path in [
+    ('إجمالي المصروفات', '{:,.0f}'.format(summary.total_amount), '#dc2626', 'M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6'),
+    ('المدفوع', '{:,.0f}'.format(summary.paid_amount), '#16a34a', 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'),
+    ('معلق', '{:,.0f}'.format(summary.pending_amount), '#d97706', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'),
+    ('عدد المعاملات', summary.total_count, '#1A3C5E', 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'),
+  ] %}
+  <div class="stat-card" style="--stat-color:{{ color }};">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;">
+      <span class="stat-label">{{ label }}</span>
+      <div class="stat-icon" style="background:{{ color }}12;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{{ color }}" stroke-width="2" stroke-linecap="round"><path d="{{ icon_path }}"/></svg>
+      </div>
+    </div>
+    <div class="stat-value" style="font-size:1.75rem;">{{ val }}</div>
+    {% if label != 'عدد المعاملات' %}<div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">ر.ق</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{# Filters + actions bar #}
+<div class="card" style="overflow:hidden;margin-bottom:16px;">
+  <form method="get" class="filter-row" style="gap:10px;">
+    <div class="search-input-wrap" style="min-width:160px;flex:1;">
+      <div class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      <input type="text" name="search" value="{{ filters.search }}" placeholder="بحث..." class="input" />
+    </div>
+    <select name="status" class="input" style="width:130px;" onchange="this.form.submit()">
+      <option value="">كل الحالات</option>
+      {% for s, lbl in [('pending','معلق'),('approved','موافق'),('paid','مدفوع'),('rejected','مرفوض')] %}
+      <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+    <select name="category_id" class="input" style="width:150px;" onchange="this.form.submit()">
+      <option value="">كل الفئات</option>
+      {% for cat in categories %}
+      <option value="{{ cat.id }}" {% if filters.category_id == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="date_from" value="{{ filters.date_from }}" class="input" style="width:130px;" onchange="this.form.submit()">
+    <input type="date" name="date_to" value="{{ filters.date_to }}" class="input" style="width:130px;" onchange="this.form.submit()">
+    <a href="/expenses/export/excel" class="btn btn-ghost btn-sm">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      تصدير
+    </a>
+  </form>
+</div>
+
+{# Expenses table #}
+{% if expenses %}
+<div class="card" style="overflow:hidden;">
+  <div class="section-header">
+    <div class="section-title">المصروفات ({{ total }})</div>
+    <span style="font-size:0.75rem;color:var(--text-muted);">صفحة {{ page }} / {{ total_pages }}</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr><th>التاريخ</th><th>الوصف</th><th>الفئة</th><th>المورد</th><th>المبلغ</th><th>الحالة</th><th style="width:80px;"></th></tr>
+      </thead>
+      <tbody>
+        {% for e in expenses %}
+        <tr>
+          <td style="font-size:0.8rem;color:var(--text-muted);white-space:nowrap;">{{ e.expense_date.strftime('%d/%m/%Y') if e.expense_date else '—' }}</td>
+          <td>
+            <a href="/expenses/{{ e.id }}" style="font-weight:600;color:var(--text-primary);text-decoration:none;">{{ e.description }}</a>
+            {% if e.notes %}<div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">{{ e.notes[:60] }}{% if e.notes|length > 60 %}...{% endif %}</div>{% endif %}
+          </td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ e.category.name if e.category else '—' }}</td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ e.vendor.name if e.vendor else '—' }}</td>
+          <td>
+            <span style="font-weight:700;color:var(--text-primary);">{{ '{:,.0f}'.format(e.amount.amount) }}</span>
+            <span style="font-size:0.7rem;color:var(--text-muted);margin-right:3px;">{{ e.amount.currency }}</span>
+          </td>
+          <td>
+            <span class="badge badge-{{ e.status.value }}">
+              <span class="badge-dot"></span>
+              {% if e.status.value == 'pending' %}معلق{% elif e.status.value == 'approved' %}موافق{% elif e.status.value == 'paid' %}مدفوع{% elif e.status.value == 'rejected' %}مرفوض{% else %}{{ e.status.value }}{% endif %}
+            </span>
+          </td>
+          <td><a href="/expenses/{{ e.id }}" class="btn btn-ghost btn-icon btn-sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <div style="padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg-card-2);">
+    <span style="font-size:0.78rem;color:var(--text-muted);">{{ total }} سجل</span>
+    <div class="pagination">
+      {% if page > 1 %}<a href="?page={{ page-1 }}" class="page-btn page-btn-nav">← السابق</a>{% endif %}
+      {% if page < total_pages %}<a href="?page={{ page+1 }}" class="page-btn page-btn-nav">التالي →</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state">
+  <div class="empty-state-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+  <div class="empty-state-title">لا توجد مصروفات</div>
+  <div class="empty-state-desc">ابدأ بتسجيل أول مصروف لتتبع النفقات بدقة</div>
+  <a href="/expenses/new" class="btn btn-primary">+ مصروف جديد</a>
+</div></div>
+{% endif %}
+
+{% endblock %}

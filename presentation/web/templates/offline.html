@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>غير متصل — QatariProp</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:#f0f2f5;color:#0d1117;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;}
+    .card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:48px 40px;text-align:center;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,0.10);}
+    .icon{width:72px;height:72px;background:#fdf2f2;border:1px solid #fbc7c7;border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;color:#8B1A1A;}
+    h1{font-size:1.5rem;font-weight:800;letter-spacing:-0.02em;margin-bottom:12px;}
+    p{font-size:0.875rem;color:#4a5568;line-height:1.7;margin-bottom:28px;}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:8px;background:#8B1A1A;color:#fff;font-size:0.875rem;font-weight:700;text-decoration:none;border:none;cursor:pointer;font-family:inherit;transition:background 0.15s;}
+    .btn:hover{background:#a12020;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <line x1="1" y1="1" x2="23" y2="23"/>
+        <path d="M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.56 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/>
+      </svg>
+    </div>
+    <h1>لا يوجد اتصال بالإنترنت</h1>
+    <p>يبدو أنك غير متصل حالياً. تحقق من اتصالك بالإنترنت وحاول مجدداً.</p>
+    <button class="btn" onclick="window.location.reload()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      إعادة المحاولة
+    </button>
+  </div>
+</body>
+</html>

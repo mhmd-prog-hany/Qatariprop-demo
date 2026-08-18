@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}العملاء المحتملون — CRM{% endblock %}
+{% block page_title %}العملاء المحتملون{% endblock %}
+
+{% block head %}
+<style>
+.lead-card { transition: box-shadow var(--t-sm); }
+.lead-card:hover { box-shadow: 0 4px 20px rgba(139,26,26,0.10); }
+.temp-cold  { background:#e0e7ef; color:#1A3C5E; }
+.temp-warm  { background:#fef3c7; color:#92400e; }
+.temp-hot   { background:#fee2e2; color:#991b1b; }
+.temp-vip   { background:#fdf4ff; color:#6b21a8; border:1px solid #d8b4fe; }
+.score-bar-fill { height:4px; border-radius:2px; background:linear-gradient(90deg,#8B1A1A,#C9A227); }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<a href="/crm/leads/new" class="btn btn-primary">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 ml-1"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  إضافة عميل محتمل
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- KPI strip -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    {% set status_map = {'new':'جديد','attempting_contact':'محاولة تواصل','contacted':'تم التواصل','qualified':'مؤهل','viewing_scheduled':'معاينة مجدولة','viewing_completed':'معاينة مكتملة','proposal_sent':'عرض مُرسل','negotiation':'تفاوض','contract_review':'مراجعة العقد','won':'فاز','lost':'خسارة','dormant':'خامل','archived':'مؤرشف'} %}
+    {% for s, label in [('new','جديد'),('qualified','مؤهل'),('won','فاز'),('lost','خسارة')] %}
+    <div class="card p-4 text-center">
+      <div class="text-2xl font-bold text-brand">{{ status_counts.get(s, 0) }}</div>
+      <div class="text-sm text-muted mt-1">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Filters -->
+  <div class="card p-4 mb-5">
+    <form method="get" action="/crm/leads" class="flex flex-wrap gap-3 items-end">
+      <div class="flex-1 min-w-40">
+        <label class="label-text">بحث</label>
+        <input name="search" value="{{ filter_search }}" placeholder="الاسم / الهاتف / الإيميل…" class="input input-sm w-full">
+      </div>
+      <div>
+        <label class="label-text">الحالة</label>
+        <select name="status" class="input input-sm">
+          <option value="">كل الحالات</option>
+          {% for s, lbl in status_map.items() %}
+          <option value="{{ s }}" {% if filter_status == s %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="label-text">المصدر</label>
+        <select name="source" class="input input-sm">
+          <option value="">كل المصادر</option>
+          {% for src in ['property_finder','bayut','dubizzle','website','whatsapp','referral','walk_in','manual'] %}
+          <option value="{{ src }}" {% if filter_source == src %}selected{% endif %}>{{ src|replace('_',' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="label-text">درجة الحرارة</label>
+        <select name="temperature" class="input input-sm">
+          <option value="">الكل</option>
+          <option value="cold" {% if filter_temperature=='cold' %}selected{% endif %}> بارد</option>
+          <option value="warm" {% if filter_temperature=='warm' %}selected{% endif %}> دافئ</option>
+          <option value="hot"  {% if filter_temperature=='hot'  %}selected{% endif %}> ساخن</option>
+          <option value="vip"  {% if filter_temperature=='vip'  %}selected{% endif %}> VIP</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">بحث</button>
+      <a href="/crm/leads" class="btn btn-ghost btn-sm">مسح</a>
+    </form>
+  </div>
+
+  <!-- Status chips -->
+  <div class="flex flex-wrap gap-2 mb-4">
+    {% for s, label in status_map.items() %}
+    {% if status_counts.get(s, 0) > 0 %}
+    <a href="/crm/leads?status={{ s }}"
+       class="badge {% if filter_status == s %}badge-brand{% else %}badge-neutral{% endif %}">
+      {{ label }} ({{ status_counts.get(s, 0) }})
+    </a>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Leads table -->
+  <div class="card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>العميل</th>
+            <th>المصدر</th>
+            <th>الحالة</th>
+            <th>الحرارة</th>
+            <th>النقاط</th>
+            <th>القيمة المتوقعة</th>
+            <th>المتابعة التالية</th>
+            <th>تاريخ الإضافة</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if not leads %}
+          <tr><td colspan="9" class="text-center text-muted py-10">لا يوجد عملاء محتملون</td></tr>
+          {% endif %}
+          {% for lead in leads %}
+          <tr class="lead-card">
+            <td>
+              <div class="font-medium">{{ lead.full_name }}</div>
+              <div class="text-xs text-muted">{{ lead.primary_phone }}{% if lead.primary_email %} · {{ lead.primary_email }}{% endif %}</div>
+              {% if lead.company_name %}<div class="text-xs text-muted">{{ lead.company_name }}</div>{% endif %}
+            </td>
+            <td>
+              <span class="badge badge-neutral text-xs">{{ lead.source|replace('_',' ') }}</span>
+              {% if lead.source_campaign %}<div class="text-xs text-muted">{{ lead.source_campaign }}</div>{% endif %}
+            </td>
+            <td>
+              <span class="badge badge-neutral text-xs">
+                {% set st = {'new':'جديد','attempting_contact':'محاولة تواصل','contacted':'تم التواصل','qualified':'مؤهل','viewing_scheduled':'معاينة مجدولة','viewing_completed':'معاينة مكتملة','proposal_sent':'عرض','negotiation':'تفاوض','contract_review':'مراجعة','won':'فاز ','lost':'خسارة','dormant':'خامل','archived':'مؤرشف'} %}
+                {{ st.get(lead.status, lead.status) }}
+              </span>
+            </td>
+            <td>
+              <span class="badge temp-{{ lead.temperature }} text-xs">
+                {% if lead.temperature == 'cold' %}{% elif lead.temperature == 'warm' %}{% elif lead.temperature == 'hot' %}{% else %}{% endif %}
+                {{ lead.temperature|upper }}
+              </span>
+            </td>
+            <td>
+              <div class="flex items-center gap-2">
+                <span class="font-mono text-sm font-bold">{{ lead.score }}</span>
+                <div class="w-16 bg-gray-200 rounded" style="height:4px">
+                  <div class="score-bar-fill" style="width:{{ lead.score }}%"></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if lead.estimated_deal_value %}
+              <span class="font-mono text-sm">{{ '{:,.0f}'.format(lead.estimated_deal_value) }} ر.ق</span>
+              {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td>
+              {% if lead.next_follow_up_at %}
+              <span class="text-xs {% if lead.next_follow_up_at < now() %}text-danger{% endif %}">
+                {{ lead.next_follow_up_at.strftime('%Y/%m/%d %H:%M') }}
+              </span>
+              {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td class="text-xs text-muted">{{ lead.created_at.strftime('%Y/%m/%d') }}</td>
+            <td>
+              <a href="/crm/leads/{{ lead.id }}" class="btn btn-ghost btn-xs">عرض</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if total > page_size %}
+    <div class="flex justify-center gap-2 p-4">
+      {% if page > 1 %}
+      <a href="?page={{ page-1 }}&status={{ filter_status or '' }}&source={{ filter_source or '' }}&temperature={{ filter_temperature or '' }}&search={{ filter_search }}" class="btn btn-ghost btn-sm">السابق</a>
+      {% endif %}
+      <span class="text-sm text-muted self-center">صفحة {{ page }} من {{ ((total-1)//page_size)+1 }}</span>
+      {% if page * page_size < total %}
+      <a href="?page={{ page+1 }}&status={{ filter_status or '' }}&source={{ filter_source or '' }}&temperature={{ filter_temperature or '' }}&search={{ filter_search }}" class="btn btn-ghost btn-sm">التالي</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}العقارات{% endblock %}
+{% block page_title %}العقارات{% endblock %}
+
+{% block header_actions %}
+<a href="/properties/new" class="btn btn-primary btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  إضافة عقار
+</a>
+{% endblock %}
+
+{% block content %}
+
+{#  Filter Bar  #}
+<div class="card" style="overflow:hidden;margin-bottom:16px;">
+  <div class="filter-row">
+    <div class="filter-group">
+      <label class="label">الحالة</label>
+      <select name="status" id="filter-status"
+              hx-get="/properties" hx-target="#props-table" hx-trigger="change"
+              hx-include="#filter-type,#filter-search" hx-indicator=".htmx-indicator"
+              class="input" style="width:140px;">
+        <option value="">كل الحالات</option>
+        {% for s in prop_statuses %}
+        <option value="{{ s.value }}" {% if filter_status == s.value %}selected{% endif %}>
+          {% if s.value == 'available' %}متاح{% elif s.value == 'occupied' %}مؤجر{% elif s.value == 'maintenance' %}صيانة{% elif s.value == 'reserved' %}محجوز{% else %}{{ s.value }}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="label">النوع</label>
+      <select name="property_type" id="filter-type"
+              hx-get="/properties" hx-target="#props-table" hx-trigger="change"
+              hx-include="#filter-status,#filter-search" hx-indicator=".htmx-indicator"
+              class="input" style="width:150px;">
+        <option value="">كل الأنواع</option>
+        {% for t in prop_types %}
+        <option value="{{ t.value }}" {% if filter_type == t.value %}selected{% endif %}>{{ t.label_ar }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group" style="flex:1;min-width:200px;">
+      <label class="label">بحث</label>
+      <div class="search-input-wrap">
+        <div class="search-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <input type="text" id="filter-search" name="search" class="input"
+               placeholder="بحث باسم العقار أو الكود..."
+               hx-get="/properties" hx-target="#props-table" hx-trigger="keyup changed delay:400ms"
+               hx-include="#filter-status,#filter-type" hx-indicator=".htmx-indicator"
+               value="{{ filter_search or '' }}" />
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:flex-end;gap:8px;">
+      <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:0.8rem;padding-bottom:2px;">
+        <span>{{ total }} عقار</span>
+        <div class="htmx-indicator" style="color:var(--brand);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="animate-spin">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{#  Table  #}
+<div id="props-table">
+  {% include "properties/_table.html" %}
+</div>
+
+{% endblock %}

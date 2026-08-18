@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QatariProp</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 460px; height: 300px;
+    overflow: hidden;
+    background: transparent;
+    font-family: 'Segoe UI', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    -webkit-app-region: drag;
+  }
+  .splash {
+    width: 100%; height: 100%;
+    background: linear-gradient(145deg, #0b0e14 0%, #13090a 60%, #0b0e14 100%);
+    border-radius: 16px;
+    border: 1px solid rgba(139,26,26,0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.7);
+  }
+  .splash::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 320px; height: 320px;
+    background: radial-gradient(ellipse, rgba(139,26,26,0.15) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .splash::after {
+    content: '';
+    position: absolute;
+    bottom: -100px; left: -60px;
+    width: 280px; height: 280px;
+    background: radial-gradient(ellipse, rgba(201,162,39,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+    position: relative;
+    z-index: 1;
+  }
+  .logo-icon {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #8b1a1a, #b32020);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    box-shadow: 0 8px 24px rgba(139,26,26,0.4);
+  }
+  .logo-text {
+    display: flex;
+    flex-direction: column;
+  }
+  .logo-name {
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #f0f4f8;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .logo-sub {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(201,162,39,0.7);
+    margin-top: 3px;
+  }
+  .loader-area {
+    width: 200px;
+    position: relative;
+    z-index: 1;
+    text-align: center;
+  }
+  .loader-track {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .loader-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #8b1a1a, #c9a227);
+    border-radius: 999px;
+    width: 0%;
+    animation: loadProgress 2.5s ease-in-out forwards;
+  }
+  @keyframes loadProgress {
+    0%   { width: 0%; }
+    30%  { width: 40%; }
+    60%  { width: 70%; }
+    85%  { width: 88%; }
+    100% { width: 100%; }
+  }
+  .loader-text {
+    font-size: 0.72rem;
+    color: rgba(240,244,248,0.3);
+    letter-spacing: 0.04em;
+    animation: fadeText 2.5s ease-in-out;
+  }
+  @keyframes fadeText {
+    0%   { opacity: 0.3; }
+    50%  { opacity: 0.7; }
+    100% { opacity: 0.4; }
+  }
+  .version-badge {
+    position: absolute;
+    bottom: 16px;
+    font-size: 0.65rem;
+    color: rgba(240,244,248,0.15);
+    letter-spacing: 0.06em;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+<div class="splash">
+  <div class="logo-area">
+    <div class="logo-icon"></div>
+    <div class="logo-text">
+      <div class="logo-name">QatariProp</div>
+      <div class="logo-sub">Real Estate Platform</div>
+    </div>
+  </div>
+  <div class="loader-area">
+    <div class="loader-track">
+      <div class="loader-fill" id="loaderFill"></div>
+    </div>
+    <div class="loader-text" id="loaderText">جارٍ تشغيل النظام…</div>
+  </div>
+  <div class="version-badge">v1.0.0</div>
+</div>
+<script>
+  const msgs = ['جارٍ تشغيل النظام…', 'تحميل الخدمات…', 'الاتصال بقاعدة البيانات…', 'جاهز!'];
+  let i = 0;
+  const el = document.getElementById('loaderText');
+  const interval = setInterval(() => {
+    i = (i + 1) % msgs.length;
+    el.style.opacity = 0;
+    setTimeout(() => { el.textContent = msgs[i]; el.style.opacity = 1; }, 150);
+    if (i === msgs.length - 1) clearInterval(interval);
+  }, 700);
+  el.style.transition = 'opacity 0.15s';
+</script>
+</body>
+</html>

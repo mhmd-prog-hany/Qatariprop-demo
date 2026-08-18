@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}{% if property %}تعديل عقار{% else %}إضافة عقار جديد{% endif %}{% endblock %}
+{% block page_title %}{% if property %}تعديل: {{ property.name }}{% else %}إضافة عقار جديد{% endif %}{% endblock %}
+
+{% block header_actions %}
+<a href="/properties" class="btn btn-ghost btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<form method="post"
+      action="{% if property %}/properties/{{ property.id }}/edit{% else %}/properties/new{% endif %}"
+      style="max-width:880px;">
+
+  {% if error %}
+  <div class="flash flash-error">
+    <div class="flash-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+    <div>{{ error }}</div>
+  </div>
+  {% endif %}
+
+  <!-- Basic Info -->
+  <div class="form-section">
+    <div class="form-section-header">
+      <div class="form-section-title">المعلومات الأساسية</div>
+    </div>
+    <div class="form-body">
+      <div class="form-grid-2">
+        <div class="form-field">
+          <label class="label">اسم العقار (English) <span style="color:var(--danger)">*</span></label>
+          <input type="text" name="name" class="input" required dir="ltr"
+                 value="{{ property.name if property else '' }}" placeholder="Pearl Tower Apartment" />
+        </div>
+        <div class="form-field">
+          <label class="label">اسم العقار (عربي)</label>
+          <input type="text" name="name_ar" class="input"
+                 value="{{ property.name_ar if property else '' }}" placeholder="شقة برج اللؤلؤة" />
+        </div>
+        <div class="form-field">
+          <label class="label">نوع العقار <span style="color:var(--danger)">*</span></label>
+          <select name="property_type" class="input" required>
+            {% for t in prop_types %}
+            <option value="{{ t.value }}" {% if property and property.property_type.value == t.value %}selected{% endif %}>
+              {{ t.label_ar }} — {{ t.label_en }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="label">الحالة <span style="color:var(--danger)">*</span></label>
+          <select name="status" class="input" required>
+            {% for s in prop_statuses %}
+            <option value="{{ s.value }}"
+              {% if property and property.status.value == s.value %}selected
+              {% elif not property and s.value == 'available' %}selected{% endif %}>
+              {% if s.value == 'available' %}متاح{% elif s.value == 'occupied' %}مؤجر
+              {% elif s.value == 'maintenance' %}صيانة{% elif s.value == 'reserved' %}محجوز
+              {% else %}{{ s.value }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field" style="grid-column:1/-1;">
+          <label class="label">الوصف</label>
+          <textarea name="description" class="input" rows="3" placeholder="وصف مختصر للعقار...">{{ property.description if property else '' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Financial -->
+  <div class="form-section">
+    <div class="form-section-header">
+      <div class="form-section-title">المعلومات المالية</div>
+    </div>
+    <div class="form-body">
+      <div class="form-grid-2">
+        <div class="form-field">
+          <label class="label">الإيجار الشهري <span style="color:var(--danger)">*</span></label>
+          <div style="position:relative;">
+            <input type="number" name="monthly_rent" class="input" required min="0" step="0.01" dir="ltr"
+                   value="{{ property.monthly_rent.amount if property else '' }}"
+                   placeholder="8000" style="padding-left:52px;" />
+            <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:0.7rem;color:var(--text-muted);font-weight:700;pointer-events:none;">QAR</span>
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="label">مبلغ التأمين (وديعة)</label>
+          <div style="position:relative;">
+            <input type="number" name="security_deposit" class="input" min="0" step="0.01" dir="ltr"
+                   value="{{ property.security_deposit.amount if property else '' }}"
+                   placeholder="16000" style="padding-left:52px;" />
+            <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:0.7rem;color:var(--text-muted);font-weight:700;pointer-events:none;">QAR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location -->
+  <div class="form-section">
+    <div class="form-section-header">
+      <div class="form-section-title">الموقع والعنوان</div>
+    </div>
+    <div class="form-body">
+      <div class="form-grid-2">
+        <div class="form-field" style="grid-column:1/-1;">
+          <label class="label">الشارع <span style="color:var(--danger)">*</span></label>
+          <input type="text" name="street" class="input" required dir="ltr"
+                 value="{{ property.address.street if property else '' }}" placeholder="Al Corniche Street" />
+        </div>
+        <div class="form-field">
+          <label class="label">المنطقة / الحي</label>
+          <input type="text" name="zone" class="input" dir="ltr"
+                 value="{{ property.address.zone if property else '' }}" placeholder="West Bay" />
+        </div>
+        <div class="form-field">
+          <label class="label">المدينة</label>
+          <input type="text" name="city" class="input" dir="ltr"
+                 value="{{ property.address.city if property else 'Doha' }}" />
+        </div>
+        <div class="form-field">
+          <label class="label">الدولة</label>
+          <input type="text" name="country" class="input" dir="ltr"
+                 value="{{ property.address.country if property else 'Qatar' }}" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Physical Specs -->
+  <div class="form-section">
+    <div class="form-section-header">
+      <div class="form-section-title">المواصفات الفيزيائية</div>
+    </div>
+    <div class="form-body">
+      <div class="form-grid-3">
+        <div class="form-field">
+          <label class="label">غرف النوم</label>
+          <input type="number" name="bedrooms" class="input" min="0" dir="ltr"
+                 value="{{ property.bedrooms if property else 0 }}" />
+        </div>
+        <div class="form-field">
+          <label class="label">دورات المياه</label>
+          <input type="number" name="bathrooms" class="input" min="0" dir="ltr"
+                 value="{{ property.bathrooms if property else 0 }}" />
+        </div>
+        <div class="form-field">
+          <label class="label">المساحة (م²)</label>
+          <input type="number" name="area_sqm" class="input" min="0" step="0.01" dir="ltr"
+                 value="{{ property.area_sqm if property else '' }}" placeholder="120" />
+        </div>
+        <div class="form-field">
+          <label class="label">رقم الطابق</label>
+          <input type="number" name="floor_number" class="input" dir="ltr"
+                 value="{{ property.floor_number if property else '' }}" />
+        </div>
+        <div class="form-field">
+          <label class="label">مواقف السيارات</label>
+          <input type="number" name="parking_spaces" class="input" min="0" dir="ltr"
+                 value="{{ property.parking_spaces if property else 0 }}" />
+        </div>
+        <div class="form-field">
+          <label class="label">سنة البناء</label>
+          <input type="number" name="year_built" class="input" dir="ltr"
+                 value="{{ property.year_built if property else '' }}" placeholder="2020" min="1900" max="2030" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px;">
+    <a href="/properties" class="btn btn-ghost">إلغاء</a>
+    <button type="submit" class="btn btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+        <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+      </svg>
+      {% if property %}حفظ التعديلات{% else %}إضافة العقار{% endif %}
+    </button>
+  </div>
+</form>
+{% endblock %}

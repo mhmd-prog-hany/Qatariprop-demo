@@ -1,0 +1,133 @@
+{
+  "name": "qatariprop-desktop",
+  "version": "1.0.0",
+  "description": "QatariProp — نظام إدارة العقارات القطرية | Desktop Application",
+  "main": "src/main.js",
+  "author": {
+    "name": "QatariProp Team",
+    "email": "dev@qatariprop.qa"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "concurrently \"npm run backend\" \"wait-on http://localhost:8000 && electron .\"",
+    "backend": "cd .. && python web_main.py",
+    "build:ui": "cd ../web-ui-shadcn && npm install --no-audit --no-fund && npm run build",
+    "build:backend": "python build-backend/build_backend.py",
+    "build": "npm run build:ui && npm run build:backend && electron-builder",
+    "build:win": "npm run build:ui && npm run build:backend && electron-builder --win",
+    "build:mac": "npm run build:ui && npm run build:backend && electron-builder --mac",
+    "build:linux": "npm run build:ui && npm run build:backend && electron-builder --linux",
+    "dist": "npm run build:ui && npm run build:backend && electron-builder --publish never",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "electron-store": "^8.1.0",
+    "electron-updater": "^6.1.7",
+    "node-fetch": "^3.3.2"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "electron": "^28.2.0",
+    "electron-builder": "^24.9.1",
+    "wait-on": "^7.2.0"
+  },
+  "build": {
+    "appId": "qa.qatariprop.desktop",
+    "productName": "QatariProp",
+    "copyright": "Copyright © 2025 QatariProp",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build-backend/dist/qatariprop-backend",
+        "to": "backend",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "../.env.example",
+        "to": "backend/.env.example"
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64", "ia32"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator",
+      "publisherName": "QatariProp",
+      "verifyUpdateCodeSignature": false
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["x64", "arm64"] },
+        { "target": "zip", "arch": ["x64", "arm64"] }
+      ],
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.business",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "darkModeSupport": true
+    },
+    "linux": {
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] },
+        { "target": "rpm", "arch": ["x64"] }
+      ],
+      "icon": "assets/icons",
+      "category": "Office",
+      "desktop": {
+        "Name": "QatariProp",
+        "Comment": "نظام إدارة العقارات القطرية",
+        "Keywords": "property;real estate;management;qatar"
+      }
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "QatariProp",
+      "include": "build/installer.nsh"
+    },
+    "dmg": {
+      "title": "QatariProp ${version}",
+      "contents": [
+        { "x": 130, "y": 220 },
+        { "x": 410, "y": 220, "type": "link", "path": "/Applications" }
+      ],
+      "window": { "width": 540, "height": 380 }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "qatariprop",
+        "repo": "qatariprop-desktop",
+        "private": true
+      }
+    ],
+    "protocols": [
+      {
+        "name": "QatariProp",
+        "schemes": ["qatariprop"]
+      }
+    ]
+  }
+}

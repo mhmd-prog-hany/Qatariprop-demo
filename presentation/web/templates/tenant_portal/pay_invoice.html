@@ -1,0 +1,103 @@
+{% extends "tenant_portal/base.html" %}
+{% block title %}دفع الفاتورة — بوابة المستأجر{% endblock %}
+{% block page_title %}دفع الفاتورة{% endblock %}
+
+{% block content %}
+<div style="max-width:520px;">
+
+  <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1.25rem;">
+    <a href="/tenant-portal/payments" style="font-size:0.8125rem;color:var(--text-muted);text-decoration:none;" onmouseover="this.style.color='var(--tenant-brand)'" onmouseout="this.style.color='var(--text-muted)'">المدفوعات</a>
+    <span style="color:var(--text-muted);">/</span>
+    <span style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);">دفع فاتورة</span>
+  </div>
+
+  {# Invoice Summary Card #}
+  <div class="card" style="overflow:hidden;margin-bottom:1.25rem;">
+    <div style="background:linear-gradient(135deg,#1A3C5E,#0f2033);padding:1.5rem;color:#fff;">
+      <div style="font-size:0.7rem;font-weight:700;color:rgba(201,162,39,0.9);letter-spacing:0.1em;margin-bottom:0.5rem;">فاتورة</div>
+      <div style="font-size:0.875rem;font-family:'JetBrains Mono',monospace;color:rgba(255,255,255,0.6);margin-bottom:0.5rem;">{{ payment.reference_number }}</div>
+      <div style="font-size:2rem;font-weight:900;letter-spacing:-0.02em;">{{ '{:,.2f}'.format(payment.amount_due.amount) }}</div>
+      <div style="font-size:0.875rem;color:rgba(255,255,255,0.5);">{{ payment.amount_due.currency }}</div>
+    </div>
+    <div style="padding:1.25rem 1.5rem;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">نوع الدفعة</div>
+          <div style="font-size:0.875rem;font-weight:600;">{{ payment.payment_type.label_ar if payment.payment_type.label_ar is defined else payment.payment_type.value }}</div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">تاريخ الاستحقاق</div>
+          <div style="font-size:0.875rem;font-weight:600;">{{ payment.due_date.strftime('%d/%m/%Y') }}</div>
+        </div>
+        {% if payment.period_start %}
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">الفترة</div>
+          <div style="font-size:0.8rem;font-weight:600;color:var(--text-secondary);">{{ payment.period_start.strftime('%d/%m/%Y') }} — {{ payment.period_end.strftime('%d/%m/%Y') if payment.period_end else '—' }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if error %}
+  <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--r);padding:0.875rem 1.25rem;margin-bottom:1.25rem;color:#991b1b;font-size:0.875rem;">{{ error }}</div>
+  {% endif %}
+
+  {# Gateway Selection #}
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9375rem;font-weight:700;">اختر طريقة الدفع</div>
+    </div>
+    <form method="post">
+      <div style="padding:1.25rem 1.5rem;display:grid;gap:0.75rem;">
+
+        {# HyperPay #}
+        <label style="display:flex;align-items:center;gap:0.875rem;padding:1rem 1.25rem;border:2px solid var(--border);border-radius:var(--r-lg);cursor:pointer;transition:border-color 0.15s;" onmouseover="this.style.borderColor='#1A3C5E'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='var(--border)'">
+          <input type="radio" name="gateway" value="hyperpay" {% if default_gateway == 'hyperpay' %}checked{% endif %} style="width:18px;height:18px;accent-color:#1A3C5E;">
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:0.875rem;color:var(--text-primary);">HyperPay</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">Visa • Mastercard • Mada • AMEX</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            {% for brand in ['VISA', 'MC', 'Mada'] %}
+            <span style="background:#f8f9fb;border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:0.65rem;font-weight:700;color:var(--text-muted);">{{ brand }}</span>
+            {% endfor %}
+          </div>
+        </label>
+
+        {# Tap #}
+        <label style="display:flex;align-items:center;gap:0.875rem;padding:1rem 1.25rem;border:2px solid var(--border);border-radius:var(--r-lg);cursor:pointer;transition:border-color 0.15s;" onmouseover="this.style.borderColor='#1A3C5E'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='var(--border)'">
+          <input type="radio" name="gateway" value="tap" {% if default_gateway == 'tap' %}checked{% endif %} style="width:18px;height:18px;accent-color:#1A3C5E;">
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:0.875rem;color:var(--text-primary);">Tap Payments</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">بطاقات إئتمان وخصم محلية ودولية</div>
+          </div>
+        </label>
+
+        {# QPay #}
+        <label style="display:flex;align-items:center;gap:0.875rem;padding:1rem 1.25rem;border:2px solid var(--border);border-radius:var(--r-lg);cursor:pointer;transition:border-color 0.15s;" onmouseover="this.style.borderColor='#1A3C5E'" onmouseout="if(!this.querySelector('input').checked)this.style.borderColor='var(--border)'">
+          <input type="radio" name="gateway" value="qpay" {% if default_gateway == 'qpay' %}checked{% endif %} style="width:18px;height:18px;accent-color:#1A3C5E;">
+          <div style="flex:1;">
+            <div style="font-weight:700;font-size:0.875rem;color:var(--text-primary);">QPay</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">بنك قطر الوطني — الدفع عبر QR</div>
+          </div>
+          <span style="background:#dcfce7;color:#166534;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">قطري</span>
+        </label>
+      </div>
+
+      <div style="padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem;">
+        <a href="/tenant-portal/payments" class="btn btn-ghost">إلغاء</a>
+        <button type="submit" class="btn btn-accent" style="padding:0.6875rem 2rem;font-size:0.9375rem;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          ادفع {{ '{:,.0f}'.format(payment.amount_due.amount) }} ر.ق
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div style="margin-top:1rem;padding:0.875rem 1.25rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:var(--r);font-size:0.8rem;color:#0369a1;display:flex;align-items:flex-start;gap:0.5rem;">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    جميع المعاملات مؤمنة ومشفرة. سيتم توجيهك إلى بوابة الدفع الآمنة لإتمام المعاملة.
+  </div>
+</div>
+{% endblock %}

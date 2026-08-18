@@ -1,0 +1,78 @@
+{
+  "title": "QatariProp — Redis Platform Dashboard",
+  "uid": "qp-redis",
+  "tags": ["qatariprop", "redis", "cache"],
+  "timezone": "Asia/Qatar",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "title": "Memory Usage",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "qatariprop_cache_memory_bytes", "legendFormat": "Used Memory"}],
+      "fieldConfig": {"defaults": {"unit": "bytes"}}
+    },
+    {
+      "id": 2, "title": "Cache Hit Ratio",
+      "type": "gauge",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [{
+        "expr": "qatariprop_cache_hits_total / (qatariprop_cache_hits_total + qatariprop_cache_misses_total)",
+        "legendFormat": "Hit Ratio"
+      }],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1,
+        "thresholds": {"steps": [{"color":"red","value":null},{"color":"yellow","value":0.7},{"color":"green","value":0.9}]}
+      }}
+    },
+    {
+      "id": 3, "title": "Key Count",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "qatariprop_cache_key_count", "legendFormat": "Keys"}]
+    },
+    {
+      "id": 4, "title": "Evictions",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_cache_evictions_total[1h]))", "legendFormat": "Evictions (1h)"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps":[{"color":"green","value":null},{"color":"red","value":1}]}}}
+    },
+    {
+      "id": 5, "title": "Cache Hits vs Misses Over Time",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "rate(qatariprop_cache_hits_total[5m])", "legendFormat": "Hits/s"},
+        {"expr": "rate(qatariprop_cache_misses_total[5m])", "legendFormat": "Misses/s"}
+      ]
+    },
+    {
+      "id": 6, "title": "Cache Operation Latency",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "histogram_quantile(0.99, sum(rate(qatariprop_cache_operation_duration_seconds_bucket[5m])) by (le, operation))", "legendFormat": "p99 {{operation}}"},
+        {"expr": "histogram_quantile(0.50, sum(rate(qatariprop_cache_operation_duration_seconds_bucket[5m])) by (le, operation))", "legendFormat": "p50 {{operation}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 7, "title": "Memory Usage Over Time",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [{"expr": "qatariprop_cache_memory_bytes", "legendFormat": "Used Memory"}],
+      "fieldConfig": {"defaults": {"unit": "bytes"}}
+    },
+    {
+      "id": 8, "title": "Running Hit Ratio",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "targets": [{
+        "expr": "rate(qatariprop_cache_hits_total[5m]) / (rate(qatariprop_cache_hits_total[5m]) + rate(qatariprop_cache_misses_total[5m]))",
+        "legendFormat": "Hit Ratio"
+      }],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}}
+    }
+  ]
+}

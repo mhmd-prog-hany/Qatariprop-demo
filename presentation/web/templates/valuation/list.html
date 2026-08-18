@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}تقييم العقارات{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> مركز تقييم العقارات</h1>
+    <p class="page-subtitle">تقييمات احترافية مدعومة بالذكاء الاصطناعي لمحفظتك العقارية</p>
+  </div>
+  <button onclick="document.getElementById('newValModal').style.display='flex'" class="btn btn-primary">+ تقييم جديد</button>
+</div>
+
+<!-- KPI Row -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-value">{{ total }}</div>
+    <div class="stat-label">إجمالي التقييمات</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ valuations | selectattr('status','eq','completed') | list | length }}</div>
+    <div class="stat-label">مكتملة</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ valuations | selectattr('status','eq','pending') | list | length }}</div>
+    <div class="stat-label">قيد الانتظار</div>
+  </div>
+</div>
+
+{% if valuations %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>رقم التقييم</th>
+        <th>الغرض</th>
+        <th>القيمة السوقية</th>
+        <th>العائد الإيجاري</th>
+        <th>الثقة</th>
+        <th>الحالة</th>
+        <th>التاريخ</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in valuations %}
+      <tr>
+        <td style="font-family:var(--font-mono);font-size:0.8rem;">{{ v.reference_code }}</td>
+        <td>{{ {'market':'سوقي','rental':'إيجاري','investment':'استثماري','acquisition':'استحواذ'}.get(v.valuation_purpose, v.valuation_purpose) }}</td>
+        <td>
+          {% if v.market_value_qar %}
+          <span style="font-weight:700;color:var(--brand);">{{ "{:,.0f}".format(v.market_value_qar) }}</span>
+          <span style="font-size:0.75rem;color:var(--text-muted);"> QAR</span>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if v.gross_rental_yield_pct %}
+          <span style="color:var(--success);">{{ v.gross_rental_yield_pct }}%</span>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if v.confidence_score %}
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="width:48px;height:6px;background:var(--border);border-radius:3px;">
+              <div style="width:{{ v.confidence_score }}%;height:100%;background:var(--brand);border-radius:3px;"></div>
+            </div>
+            <span style="font-size:0.75rem;">{{ v.confidence_score }}%</span>
+          </div>
+          {% else %}—{% endif %}
+        </td>
+        <td><span class="badge badge-{{ 'success' if v.status == 'completed' else ('warning' if v.status == 'processing' else ('primary' if v.status == 'pending' else 'danger')) }}">
+          {{ {'completed':'مكتمل','processing':'جارٍ','pending':'انتظار','failed':'فشل'}.get(v.status, v.status) }}
+        </span></td>
+        <td style="font-size:0.8rem;color:var(--text-muted);">{{ v.created_at.strftime('%Y-%m-%d') }}</td>
+        <td><a href="/valuation/{{ v.id }}" class="btn btn-ghost btn-sm">تفاصيل</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total_pages > 1 %}
+<div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
+  {% for p in range(1, total_pages + 1) %}
+  <a href="?page={{ p }}" class="btn btn-sm {% if p == page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card" style="text-align:center;padding:60px;">
+  <div style="font-size:3rem;margin-bottom:16px;"></div>
+  <h3>لا توجد تقييمات بعد</h3>
+  <p style="color:var(--text-muted);margin-bottom:20px;">ابدأ أول تقييم احترافي لعقاراتك.</p>
+  <button onclick="document.getElementById('newValModal').style.display='flex'" class="btn btn-primary">+ تقييم جديد</button>
+</div>
+{% endif %}
+
+<!-- New Valuation Modal -->
+<div id="newValModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card" style="width:420px;max-width:95vw;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="margin:0;">تقييم عقار جديد</h3>
+      <button onclick="document.getElementById('newValModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-muted);">×</button>
+    </div>
+    <form method="post" action="/valuation/new">
+      <div class="form-group">
+        <label class="form-label">العقار</label>
+        <select name="property_id" class="form-control">
+          <option value="0">— اختر عقاراً —</option>
+          {% for p in properties %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الغرض من التقييم</label>
+        <select name="valuation_purpose" class="form-control">
+          {% for v,l in [('market','تقييم سوقي'),('rental','تقييم إيجاري'),('investment','تحليل استثماري'),('acquisition','مراجعة استحواذ')] %}
+          <option value="{{ v }}">{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary"> تشغيل التقييم الآن</button>
+        <button type="button" onclick="document.getElementById('newValModal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

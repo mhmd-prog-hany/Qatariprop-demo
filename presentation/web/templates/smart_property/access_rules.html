@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}قواعد الوصول{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> قواعد الوصول الذكية</h1>
+    <p class="page-subtitle">تحكم بصلاحيات الوصول لكل جهاز وكل شخص</p>
+  </div>
+  <button onclick="document.getElementById('newRuleModal').style.display='flex'" class="btn btn-primary">+ قاعدة جديدة</button>
+</div>
+
+{% if rules %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>اسم القاعدة</th>
+        <th>نوع الموضوع</th>
+        <th>الاسم</th>
+        <th>نوع الوصول</th>
+        <th>صالحة حتى</th>
+        <th>الحالة</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rules %}
+      <tr>
+        <td style="font-weight:500;">{{ r.rule_name }}</td>
+        <td>{{ {'tenant':'مستأجر','owner':'مالك','contractor':'مقاول','visitor':'زائر','emergency':'طوارئ'}.get(r.subject_type, r.subject_type) }}</td>
+        <td>{{ r.subject_name or '—' }}</td>
+        <td>{{ {'permanent':'دائم','scheduled':'مجدول','temporary':'مؤقت','emergency':'طوارئ'}.get(r.access_type, r.access_type) }}</td>
+        <td style="font-size:0.8rem;">{{ r.valid_until.strftime('%Y-%m-%d %H:%M') if r.valid_until else 'دائم' }}</td>
+        <td>
+          <button onclick="toggleRule({{ r.id }}, this)"
+                  class="badge badge-{{ 'success' if r.is_active else 'ghost' }}" style="border:none;cursor:pointer;">
+            {{ 'نشط' if r.is_active else 'موقوف' }}
+          </button>
+        </td>
+        <td style="font-size:0.75rem;color:var(--text-muted);">{{ r.created_at.strftime('%m/%d') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:50px;">
+  <div style="font-size:2.5rem;margin-bottom:12px;"></div>
+  <h3>لا توجد قواعد وصول</h3>
+  <button onclick="document.getElementById('newRuleModal').style.display='flex'" class="btn btn-primary" style="margin-top:16px;">+ إضافة قاعدة</button>
+</div>
+{% endif %}
+
+<!-- New Rule Modal -->
+<div id="newRuleModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="width:480px;max-width:100%;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="margin:0;">قاعدة وصول جديدة</h3>
+      <button onclick="document.getElementById('newRuleModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+    </div>
+    <form method="post" action="/smart-property/access-rules/new">
+      <div class="form-group">
+        <label class="form-label">اسم القاعدة *</label>
+        <input type="text" name="rule_name" class="form-control" required placeholder="مثال: وصول المستأجر - فيلا A">
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">الجهاز</label>
+          <select name="device_id" class="form-control">
+            <option value="0">— جميع الأجهزة —</option>
+            {% for d in devices %}
+            <option value="{{ d.id }}">{{ d.device_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">نوع الشخص</label>
+          <select name="subject_type" class="form-control">
+            {% for v,l in [('tenant','مستأجر'),('owner','مالك'),('contractor','مقاول'),('visitor','زائر'),('staff','موظف'),('emergency','طوارئ')] %}
+            <option value="{{ v }}">{{ l }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم الشخص</label>
+        <input type="text" name="subject_name" class="form-control" placeholder="اسم المستأجر أو المقاول">
+      </div>
+      <div class="form-group">
+        <label class="form-label">نوع الوصول</label>
+        <select name="access_type" class="form-control">
+          {% for v,l in [('permanent','دائم'),('scheduled','مجدول'),('temporary','مؤقت'),('emergency','طوارئ')] %}
+          <option value="{{ v }}">{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">من</label>
+          <input type="datetime-local" name="valid_from" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">حتى</label>
+          <input type="datetime-local" name="valid_until" class="form-control">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">إنشاء القاعدة</button>
+        <button type="button" onclick="document.getElementById('newRuleModal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+async function toggleRule(ruleId, btn) {
+  const r = await fetch('/smart-property/access-rules/' + ruleId + '/toggle', {method:'POST'});
+  const d = await r.json();
+  if (d.success) {
+    btn.textContent = d.is_active ? 'نشط' : 'موقوف';
+    btn.className = 'badge badge-' + (d.is_active ? 'success' : 'ghost');
+  }
+}
+</script>
+{% endblock %}

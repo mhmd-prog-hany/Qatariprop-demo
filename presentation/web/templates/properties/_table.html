@@ -1,0 +1,108 @@
+{% if properties %}
+<div class="card" style="overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:110px;">المرجع</th>
+          <th>اسم العقار</th>
+          <th>النوع</th>
+          <th>الإيجار / شهر</th>
+          <th>المدينة</th>
+          <th>الحالة</th>
+          <th style="width:90px;text-align:center;">إجراء</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in properties %}
+        <tr id="prop-row-{{ p.id }}">
+          <td><span class="ref-chip">{{ p.reference_code }}</span></td>
+          <td>
+            <a href="/properties/{{ p.id }}" style="font-weight:600;color:var(--text-primary);text-decoration:none;display:block;line-height:1.3;">{{ p.name }}</a>
+            {% if p.name_ar %}<div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px;">{{ p.name_ar }}</div>{% endif %}
+          </td>
+          <td style="color:var(--text-secondary);font-size:0.8125rem;">{{ p.property_type.label_ar if p.property_type.label_ar else p.property_type.value }}</td>
+          <td>
+            <span style="font-weight:700;color:var(--text-primary);">{{ '{:,.0f}'.format(p.monthly_rent_amount) }}</span>
+            <span style="font-size:0.7rem;color:var(--text-muted);margin-right:3px;">{{ p.monthly_rent_currency }}</span>
+          </td>
+          <td style="color:var(--text-secondary);font-size:0.8125rem;">{{ p.city or '—' }}</td>
+          <td>
+            <span class="badge badge-{{ p.status.value }}">
+              <span class="badge-dot"></span>
+              {% if p.status.value == 'available' %}متاح
+              {% elif p.status.value == 'occupied' %}مؤجر
+              {% elif p.status.value == 'maintenance' %}صيانة
+              {% elif p.status.value == 'reserved' %}محجوز
+              {% else %}{{ p.status.value }}{% endif %}
+            </span>
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="/properties/{{ p.id }}/edit" class="btn btn-ghost btn-icon btn-sm" data-tip="تعديل">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </a>
+              <button
+                hx-delete="/properties/{{ p.id }}"
+                hx-target="#prop-row-{{ p.id }}"
+                hx-swap="outerHTML swap:0.3s"
+                hx-confirm="هل أنت متأكد من حذف هذا العقار؟"
+                class="btn btn-danger btn-icon btn-sm" data-tip="حذف">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <div style="padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg-card-2);">
+    <span style="font-size:0.78125rem;color:var(--text-muted);">{{ total }} عقار · صفحة {{ page }} من {{ total_pages }}</span>
+    <div class="pagination">
+      {% if page > 1 %}
+      <a href="?page={{ page - 1 }}" class="page-btn page-btn-nav">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+        </svg>
+        السابق
+      </a>
+      {% endif %}
+      {% if page < total_pages %}
+      <a href="?page={{ page + 1 }}" class="page-btn page-btn-nav">
+        التالي
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-state-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </div>
+    <div class="empty-state-title">لا توجد عقارات تطابق البحث</div>
+    <div class="empty-state-desc">جرّب تعديل معايير التصفية أو أضف عقاراً جديداً للنظام</div>
+    <a href="/properties/new" class="btn btn-primary">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      إضافة عقار جديد
+    </a>
+  </div>
+</div>
+{% endif %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}أمر العمل {{ wo.work_order_number }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> {{ wo.title }}</h1>
+    <p class="page-subtitle">{{ wo.work_order_number }} · {{ wo.work_type }} · إنشاء: {{ wo.created_at.strftime('%Y-%m-%d') }}</p>
+  </div>
+  <a href="/maintenance-ops/work-orders" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+<div class="grid grid-2" style="gap:20px;align-items:start;">
+
+  <!-- Status & Details -->
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">تفاصيل الأمر</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      {% for label, value in [
+        ('رقم الأمر', wo.work_order_number),
+        ('الحالة', {'open':'مفتوح','in_progress':'قيد التنفيذ','completed':'مكتمل','escalated':'متصاعد','cancelled':'ملغي'}.get(wo.status, wo.status)),
+        ('الأولوية', {'critical':'حرج','high':'مرتفع','medium':'متوسط','low':'منخفض'}.get(wo.priority, wo.priority)),
+        ('النوع', {'corrective':'تصحيحي','preventive':'وقائي','emergency':'طارئ','inspection':'فحص'}.get(wo.work_type, wo.work_type)),
+        ('SLA', (wo.sla_hours|string + ' ساعة') if wo.sla_hours else '—'),
+        ('موعد الاستحقاق', wo.sla_deadline_at.strftime('%Y-%m-%d %H:%M') if wo.sla_deadline_at else '—'),
+        ('تاريخ الجدولة', wo.scheduled_date.strftime('%Y-%m-%d') if wo.scheduled_date else '—'),
+        ('تاريخ البدء', wo.started_at.strftime('%Y-%m-%d %H:%M') if wo.started_at else '—'),
+        ('تاريخ الإنجاز', wo.completed_at.strftime('%Y-%m-%d %H:%M') if wo.completed_at else '—'),
+        ('مدة التنفيذ الفعلية', (wo.actual_duration_hours|string + ' ساعة') if wo.actual_duration_hours else '—'),
+        ('التكلفة التقديرية', ('{:,.0f} QAR'.format(wo.estimated_cost_qar)) if wo.estimated_cost_qar else '—'),
+        ('التكلفة الفعلية', ('{:,.0f} QAR'.format(wo.actual_cost_qar)) if wo.actual_cost_qar else '—'),
+      ] %}
+      <div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.8rem;color:var(--text-muted);">{{ label }}</span>
+        <span style="font-size:0.85rem;font-weight:500;">{{ value }}</span>
+      </div>
+      {% endfor %}
+      {% if wo.sla_breached %}
+      <div style="padding:8px 10px;background:rgba(239,68,68,.1);border-radius:var(--r-sm);color:var(--danger);font-size:0.8rem;font-weight:600;"> تجاوز مهلة SLA</div>
+      {% endif %}
+    </div>
+
+    {% if wo.description %}
+    <div style="margin-top:16px;padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+      <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:6px;">الوصف</div>
+      <p style="font-size:0.85rem;line-height:1.6;margin:0;">{{ wo.description }}</p>
+    </div>
+    {% endif %}
+
+    {% if wo.completion_notes %}
+    <div style="margin-top:12px;padding:12px;background:rgba(16,185,129,.08);border-radius:var(--r-sm);border-right:3px solid var(--success);">
+      <div style="font-size:0.75rem;font-weight:600;color:var(--success);margin-bottom:6px;">ملاحظات الإنجاز</div>
+      <p style="font-size:0.85rem;line-height:1.6;margin:0;">{{ wo.completion_notes }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Actions -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Assign Technician -->
+    {% if wo.status not in ('completed','cancelled') %}
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> تعيين فني</h3>
+      <form method="post" action="/maintenance-ops/work-orders/{{ wo.id }}/assign">
+        <div class="form-group" style="margin-bottom:10px;">
+          <select name="technician_id" class="form-control">
+            {% for t in technicians %}
+            <option value="{{ t.id }}" {% if wo.assigned_technician_id == t.id %}selected{% endif %}>
+              {{ t.full_name }} · {{ t.specialization }} ({{ t.current_workload }}/{{ t.max_concurrent_jobs }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">تعيين الفني</button>
+      </form>
+    </div>
+
+    <!-- Update Status -->
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> تحديث الحالة</h3>
+      <form method="post" action="/maintenance-ops/work-orders/{{ wo.id }}/status">
+        <div class="form-group" style="margin-bottom:10px;">
+          <select name="new_status" class="form-control">
+            {% for s,l in [('open','مفتوح'),('in_progress','بدء التنفيذ'),('on_hold','تعليق'),('completed','إنجاز'),('escalated','تصعيد'),('cancelled','إلغاء')] %}
+            <option value="{{ s }}" {% if wo.status == s %}selected{% endif %}>{{ l }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <input type="number" name="actual_cost" class="form-control" placeholder="التكلفة الفعلية (QAR)">
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <select name="rating" class="form-control">
+            <option value="0">— تقييم الفني —</option>
+            {% for i in range(1,6) %}<option value="{{ i }}">{{ i }} </option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <textarea name="notes" class="form-control" rows="2" placeholder="ملاحظات..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">تحديث الحالة</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- Escalations -->
+    {% if wo.escalations %}
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:12px;"> سجل التصعيد</h3>
+      {% for esc in wo.escalations %}
+      <div style="padding:10px;background:var(--bg-card-2);border-radius:var(--r-sm);margin-bottom:8px;border-right:3px solid var(--danger);">
+        <div style="font-size:0.8rem;font-weight:600;color:var(--danger);">{{ esc.previous_status }} → {{ esc.new_status }}</div>
+        <div style="font-size:0.8rem;margin-top:4px;">{{ esc.escalation_reason }}</div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">{{ esc.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

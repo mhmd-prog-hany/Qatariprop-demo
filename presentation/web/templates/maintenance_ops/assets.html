@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}سجل الأصول{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> سجل أصول العقارات</h1>
+    <p class="page-subtitle">جرد شامل للأصول الميكانيكية والكهربائية والبنية التحتية</p>
+  </div>
+  <button onclick="document.getElementById('newAssetModal').style.display='flex'" class="btn btn-primary">+ أصل جديد</button>
+</div>
+
+{% if assets %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="data-table">
+    <thead>
+      <tr><th>الكود</th><th>اسم الأصل</th><th>التصنيف</th><th>الحالة</th><th>الشركة المصنعة</th><th>الضمان</th><th>التاريخ</th></tr>
+    </thead>
+    <tbody>
+      {% for a in assets %}
+      <tr>
+        <td style="font-family:var(--font-mono);font-size:0.78rem;">{{ a.asset_code }}</td>
+        <td style="font-weight:500;">{{ a.asset_name }}</td>
+        <td>{{ a.category.replace('_',' ').title() }}</td>
+        <td><span class="badge badge-{{ 'success' if a.condition == 'excellent' else ('primary' if a.condition == 'good' else ('warning' if a.condition == 'fair' else 'danger')) }}">
+          {{ {'excellent':'ممتاز','good':'جيد','fair':'مقبول','poor':'سيئ','decommissioned':'خارج الخدمة'}.get(a.condition, a.condition) }}
+        </span></td>
+        <td style="font-size:0.8rem;color:var(--text-muted);">{{ a.manufacturer or '—' }}</td>
+        <td style="font-size:0.8rem;color:{% if a.warranty_expiry and a.warranty_expiry.date() < now().date() %}var(--danger){% else %}var(--text-muted){% endif %};">
+          {{ a.warranty_expiry.strftime('%Y-%m-%d') if a.warranty_expiry else '—' }}
+        </td>
+        <td style="font-size:0.8rem;color:var(--text-muted);">{{ a.created_at.strftime('%Y-%m-%d') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:50px;">
+  <div style="font-size:2.5rem;margin-bottom:12px;"></div>
+  <h3>لا توجد أصول مسجلة</h3>
+  <button onclick="document.getElementById('newAssetModal').style.display='flex'" class="btn btn-primary" style="margin-top:16px;">+ إضافة أصل</button>
+</div>
+{% endif %}
+
+<!-- New Asset Modal -->
+<div id="newAssetModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="width:480px;max-width:100%;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="margin:0;">إضافة أصل جديد</h3>
+      <button onclick="document.getElementById('newAssetModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+    </div>
+    <form method="post" action="/maintenance-ops/assets/new">
+      <div class="form-group">
+        <label class="form-label">اسم الأصل *</label>
+        <input type="text" name="asset_name" class="form-control" required placeholder="مثال: نظام التكييف المركزي">
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">التصنيف</label>
+          <select name="category" class="form-control">
+            {% for c in ['hvac','plumbing','electrical','elevator','fire_system','security_system','generator','pump','structural','furniture','it_equipment','general'] %}
+            <option value="{{ c }}">{{ c.replace('_',' ').title() }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">العقار</label>
+          <select name="property_id" class="form-control">
+            <option value="0">— اختياري —</option>
+            {% for p in properties %}
+            <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">الشركة المصنعة</label>
+          <input type="text" name="manufacturer" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">رقم الموديل</label>
+          <input type="text" name="model_number" class="form-control">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الرقم التسلسلي</label>
+        <input type="text" name="serial_number" class="form-control">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">إضافة الأصل</button>
+        <button type="button" onclick="document.getElementById('newAssetModal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

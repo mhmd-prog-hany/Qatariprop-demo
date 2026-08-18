@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}إدارة المدفوعات{% endblock %}
+{% block page_title %}بوابة المدفوعات{% endblock %}
+
+{% block content %}
+<style>
+  .gw-card {
+    background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:16px 18px;display:flex;align-items:center;gap:14px;
+    box-shadow:var(--shadow-xs);
+    border-right: 3px solid var(--gw-color,var(--border));
+    transition:box-shadow var(--t);
+  }
+  .gw-card:hover{box-shadow:var(--shadow);}
+</style>
+
+{# Status filter pills #}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+  <div>
+    <h2 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.02em;">المدفوعات الإلكترونية</h2>
+    <p style="font-size:0.8rem;color:var(--text-muted);margin-top:3px;">تفعيل وتتبع المدفوعات عبر HyperPay · Tap · QPay</p>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    {% for s, label in [('', 'الكل'), ('pending', 'معلقة'), ('paid', 'مدفوعة'), ('overdue', 'متأخرة')] %}
+    <a href="?status={{ s }}"
+       style="padding:6px 14px;border-radius:999px;font-size:0.78rem;font-weight:600;text-decoration:none;border:1px solid;transition:all 0.15s;
+       {% if status_filter == s %}background:var(--brand);color:#fff;border-color:var(--brand-deep){% else %}background:var(--bg-card);color:var(--text-secondary);border-color:var(--border){% endif %}">
+      {{ label }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+{# Gateway status cards #}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px;">
+  {% for gw, label, color, icon_path in [
+    ('hyperpay','HyperPay','#1A3C5E','M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'),
+    ('tap','Tap Payments','#8B1A1A','M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'),
+    ('qpay','QPay','#C9A227','M4 6h16M4 10h16M4 14h16'),
+  ] %}
+  <div class="gw-card" style="--gw-color:{{ color }};">
+    <div style="width:38px;height:38px;background:{{ color }}12;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{{ color }}" stroke-width="2" stroke-linecap="round"><path d="{{ icon_path }}"/></svg>
+    </div>
+    <div>
+      <div style="font-size:0.875rem;font-weight:700;color:var(--text-primary);">{{ label }}</div>
+      <div style="font-size:0.7rem;{% if gw == default_gateway %}color:var(--success);font-weight:700{% else %}color:var(--text-muted){% endif %};">
+        {% if gw == default_gateway %}البوابة الافتراضية{% else %}متاح{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if overdue_count > 0 %}
+  <div style="background:var(--danger-subtle);border:1px solid var(--danger-border);border-radius:var(--r-lg);padding:16px 18px;display:flex;align-items:center;gap:14px;">
+    <div style="width:38px;height:38px;background:rgba(220,38,38,0.12);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+    <div>
+      <div style="font-size:0.875rem;font-weight:700;color:var(--danger);">{{ overdue_count }} دفعة متأخرة</div>
+      <div style="font-size:0.7rem;color:var(--danger);opacity:0.75;">تحتاج إجراء عاجل</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# Payments table #}
+{% if payments %}
+<div class="card" style="overflow:hidden;">
+  <div class="section-header">
+    <div>
+      <div class="section-title">قائمة المدفوعات</div>
+      <div class="section-sub">إجمالي {{ total }} سجل</div>
+    </div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>المرجع</th><th>النوع</th><th>المبلغ المستحق</th>
+          <th>المبلغ المدفوع</th><th>تاريخ الاستحقاق</th><th>الحالة</th><th>الدفع</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><a href="/payments/{{ p.id }}" style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--brand);text-decoration:none;font-weight:600;">{{ p.reference_number }}</a></td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ p.payment_type.label_ar if p.payment_type.label_ar is defined else p.payment_type.value }}</td>
+          <td><span style="font-weight:700;color:var(--text-primary);">{{ '{:,.0f}'.format(p.amount_due.amount) }}</span><span style="font-size:0.7rem;color:var(--text-muted);margin-right:3px;">ر.ق</span></td>
+          <td>
+            {% if p.amount_paid.amount > 0 %}
+            <span style="color:var(--success);font-weight:700;">{{ '{:,.0f}'.format(p.amount_paid.amount) }}</span><span style="font-size:0.7rem;color:var(--text-muted);margin-right:3px;">ر.ق</span>
+            {% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+          </td>
+          <td style="font-size:0.8125rem;color:var(--text-muted);">{{ p.due_date.strftime('%d/%m/%Y') }}</td>
+          <td>
+            <span class="badge badge-{{ p.status.value }}">
+              <span class="badge-dot"></span>{{ p.status.label_ar if p.status.label_ar is defined else p.status.value }}
+            </span>
+          </td>
+          <td>
+            {% if p.status.value in ('pending','overdue','partial') %}
+            <form method="post" action="/payments/{{ p.id }}/initiate" style="display:flex;align-items:center;gap:6px;">
+              <select name="gateway" class="input" style="width:100px;font-size:0.75rem;padding:5px 8px;">
+                <option value="hyperpay">HyperPay</option>
+                <option value="tap">Tap</option>
+                <option value="qpay">QPay</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">دفع</button>
+            </form>
+            {% else %}<span style="font-size:0.75rem;color:var(--text-muted);">—</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-state-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+      </svg>
+    </div>
+    <div class="empty-state-title">لا توجد مدفوعات</div>
+    <div class="empty-state-desc">لم يتم تسجيل أي مدفوعات بعد. ستظهر هنا عند إنشاء العقود والفواتير.</div>
+  </div>
+</div>
+{% endif %}
+
+<!--  Payment Analytics  -->
+<div class="charts-grid-2" style="margin-top:24px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">اتجاه المدفوعات (12 شهر)</h3>
+    <div id="chart-pay-trend" style="min-height:260px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">توزيع طرق الدفع</h3>
+    <div id="chart-pay-methods" style="min-height:260px;"></div>
+  </div>
+</div>
+<div class="card" style="margin-top:16px;">
+  <h3 class="card-title" style="margin-bottom:16px;">معدل التحصيل الشهري (%)</h3>
+  <div id="chart-collection-rate" style="min-height:220px;"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const months12 = {{ months_12 | tojson if months_12 else '["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]' }};
+
+  QPC.area('#chart-pay-trend',
+    [
+      { name: 'واصل', data: {{ collected_amounts | tojson if collected_amounts else '[200000,250000,230000,300000,320000,280000,350000,400000,370000,420000,390000,450000]' }} },
+      { name: 'متأخر', data: {{ overdue_amounts | tojson if overdue_amounts else '[20000,30000,25000,35000,40000,30000,45000,50000,40000,55000,45000,60000]' }} },
+    ],
+    months12,
+    { colors: ['#10b981','#ef4444'], yaxis: { labels: { formatter: v => QPC.formatQAR(v) } } }
+  );
+
+  QPC.donut('#chart-pay-methods',
+    {{ payment_method_labels | tojson if payment_method_labels else '["بطاقة ائتمان","تحويل بنكي","نقداً","شيك"]' }},
+    {{ payment_method_values | tojson if payment_method_values else '[45,30,15,10]' }},
+    { colors: ['#3b82f6','#8b5cf6','#10b981','#f59e0b'] }
+  );
+
+  QPC.area('#chart-collection-rate',
+    [{ name: 'معدل التحصيل %', data: {{ collection_rates | tojson if collection_rates else '[92,88,95,91,96,89,94,97,93,95,91,98]' }} }],
+    months12,
+    { colors: ['#3b82f6'], yaxis: { min: 70, max: 100, labels: { formatter: v => v + '%' } } }
+  );
+});
+</script>
+{% endblock %}

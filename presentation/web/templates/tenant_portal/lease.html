@@ -1,0 +1,66 @@
+{% extends "tenant_portal/base.html" %}
+{% block title %}عقدي — بوابة المستأجر{% endblock %}
+{% block page_title %}عقود الإيجار{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:1.5rem;">
+  <h2 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);margin:0 0 0.25rem;">عقود إيجاري</h2>
+  <p style="font-size:0.875rem;color:var(--text-muted);margin:0;">جميع عقود الإيجار المرتبطة بحسابك</p>
+</div>
+
+{% if contracts %}
+<div style="display:grid;gap:1.25rem;">
+  {% for c in contracts %}
+  <div class="card" style="overflow:hidden;">
+    <div style="background:{% if c.status.value == 'active' %}linear-gradient(135deg,#1A3C5E,#0f2033){% else %}#f8f9fb{% endif %};padding:1.5rem;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <div style="font-size:0.7rem;font-weight:700;{% if c.status.value == 'active' %}color:rgba(201,162,39,0.9){% else %}color:var(--text-muted){% endif %};letter-spacing:0.1em;margin-bottom:0.375rem;">عقد إيجار</div>
+        <div style="font-size:1rem;font-weight:800;{% if c.status.value == 'active' %}color:#fff{% else %}color:var(--text-primary){% endif %};font-family:'JetBrains Mono',monospace;">{{ c.contract_number }}</div>
+      </div>
+      <span class="badge badge-{{ c.status.value }}" style="font-size:0.75rem;padding:4px 12px;">
+        {{ c.status.label_ar if c.status.label_ar is defined else c.status.value }}
+      </span>
+    </div>
+    <div style="padding:1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1.25rem;border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;">الإيجار الشهري</div>
+        <div style="font-size:1.125rem;font-weight:800;color:#1A3C5E;">{{ '{:,.0f}'.format(c.monthly_rent.amount) }} <span style="font-size:0.7rem;font-weight:500;color:var(--text-muted);">ر.ق</span></div>
+      </div>
+      <div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;">تاريخ البداية</div>
+        <div style="font-size:0.875rem;font-weight:600;color:var(--text-secondary);">{{ c.start_date.strftime('%d/%m/%Y') }}</div>
+      </div>
+      <div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;">تاريخ الانتهاء</div>
+        <div style="font-size:0.875rem;font-weight:600;color:var(--text-secondary);">{{ c.end_date.strftime('%d/%m/%Y') if c.end_date else '—' }}</div>
+      </div>
+      {% if c.status.value == 'active' and c.end_date %}
+      {% set days = (c.end_date - today).days if today is defined else 0 %}
+      <div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;">المتبقي</div>
+        <div style="font-size:0.875rem;font-weight:700;{% if days <= 30 %}color:#dc2626{% elif days <= 90 %}color:#d97706{% else %}color:#16a34a{% endif %};">{{ days }} يوم</div>
+      </div>
+      {% endif %}
+      {% if c.deposit_amount and c.deposit_amount.amount > 0 %}
+      <div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:4px;">التأمين</div>
+        <div style="font-size:0.875rem;font-weight:600;color:var(--text-secondary);">{{ '{:,.0f}'.format(c.deposit_amount.amount) }} ر.ق</div>
+      </div>
+      {% endif %}
+    </div>
+    {% if c.notes %}
+    <div style="padding:1rem 1.5rem;background:#f8f9fb;font-size:0.8125rem;color:var(--text-secondary);">
+      <span style="font-weight:600;color:var(--text-muted);">ملاحظات: </span>{{ c.notes }}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="padding:3rem;text-align:center;">
+  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" style="margin:0 auto 1rem;display:block;opacity:0.4;"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+  <div style="font-size:1rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.5rem;">لا توجد عقود مسجلة</div>
+  <div style="font-size:0.875rem;color:var(--text-muted);">تواصل مع الإدارة لمزيد من المعلومات</div>
+</div>
+{% endif %}
+{% endblock %}

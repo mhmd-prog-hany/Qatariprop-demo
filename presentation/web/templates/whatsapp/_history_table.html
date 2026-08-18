@@ -1,0 +1,40 @@
+{% if messages %}
+<div class="card" style="overflow:hidden;">
+  <div class="section-header">
+    <div class="section-title">سجل الرسائل</div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr><th>الوقت</th><th>المستلم</th><th>القالب</th><th>الحالة</th><th>الرسالة</th></tr>
+      </thead>
+      <tbody>
+        {% for m in messages %}
+        <tr>
+          <td style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;">{{ m.created_at.strftime('%d/%m %H:%M') if m.created_at else '—' }}</td>
+          <td style="font-weight:600;color:var(--text-primary);font-size:0.875rem;">{{ m.recipient_phone or '—' }}</td>
+          <td style="font-size:0.8rem;color:var(--text-secondary);">{{ m.template_name or 'مخصص' }}</td>
+          <td>
+            <span class="badge badge-{{ 'active' if m.status == 'sent' else 'pending' if m.status == 'pending' else 'emergency' }}">
+              <span class="badge-dot"></span>
+              {% if m.status == 'sent' %}مُرسل{% elif m.status == 'pending' %}معلق{% elif m.status == 'failed' %}فشل{% else %}{{ m.status }}{% endif %}
+            </span>
+          </td>
+          <td style="font-size:0.78rem;color:var(--text-muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ m.message_body or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="empty-state">
+  <div class="empty-state-icon">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+    </svg>
+  </div>
+  <div class="empty-state-title">لا توجد رسائل بعد</div>
+  <div class="empty-state-desc">ستظهر الرسائل المُرسلة هنا في السجل</div>
+</div></div>
+{% endif %}

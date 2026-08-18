@@ -1,0 +1,82 @@
+{% extends "tenant_portal/base.html" %}
+{% block title %}الملف الشخصي — بوابة المستأجر{% endblock %}
+{% block page_title %}الملف الشخصي{% endblock %}
+{% block content %}
+<div style="max-width:560px;">
+  {% if success %}
+  <div style="background:#dcfce7;border:1px solid #86efac;border-radius:var(--r);padding:0.875rem 1.25rem;margin-bottom:1.25rem;color:#166534;font-size:0.875rem;font-weight:600;display:flex;align-items:center;gap:0.5rem;">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    تم حفظ التغييرات
+  </div>
+  {% endif %}
+  {% if error %}
+  <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--r);padding:0.875rem 1.25rem;margin-bottom:1.25rem;color:#991b1b;font-size:0.875rem;">{{ error }}</div>
+  {% endif %}
+
+  {# Avatar + Info #}
+  <div class="card" style="overflow:hidden;margin-bottom:1.25rem;">
+    <div style="background:linear-gradient(135deg,#1A3C5E,#0f2033);padding:2rem;display:flex;align-items:center;gap:1.25rem;">
+      <div style="width:64px;height:64px;background:rgba(201,162,39,0.2);border:2px solid rgba(201,162,39,0.4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;color:#C9A227;flex-shrink:0;">
+        {% if tenant %}{{ tenant.first_name[0].upper() if tenant.first_name else '?' }}{% else %}{{ user.full_name[0].upper() if user.full_name else '?' }}{% endif %}
+      </div>
+      <div>
+        <div style="font-size:1.0625rem;font-weight:800;color:#fff;">{% if tenant %}{{ tenant.first_name }} {{ tenant.last_name }}{% else %}{{ user.full_name }}{% endif %}</div>
+        {% if tenant and tenant.first_name_ar %}
+        <div style="font-size:0.875rem;color:rgba(255,255,255,0.6);">{{ tenant.first_name_ar }} {{ tenant.last_name_ar }}</div>
+        {% endif %}
+        <span style="background:rgba(201,162,39,0.2);border:1px solid rgba(201,162,39,0.3);color:#C9A227;font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:20px;margin-top:4px;display:inline-block;">مستأجر</span>
+      </div>
+    </div>
+  </div>
+
+  {# Tenant Info (read-only) #}
+  {% if tenant %}
+  <div class="card" style="overflow:hidden;margin-bottom:1.25rem;">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">معلومات الهوية</div>
+    </div>
+    <div style="padding:1.25rem 1.5rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      {% for label, value in [
+        ('رقم القيد', tenant.reference_code),
+        ('الجنسية', tenant.nationality or '—'),
+        ('رقم الهوية', tenant.national_id or '—'),
+        ('رقم جواز السفر', tenant.passport_number or '—'),
+      ] %}
+      <div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:2px;">{{ label }}</div>
+        <div style="font-size:0.875rem;font-weight:600;color:var(--text-secondary);font-family:'JetBrains Mono',monospace;">{{ value }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# Editable contact #}
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">معلومات التواصل</div>
+    </div>
+    <form method="post" style="padding:1.5rem;">
+      <div style="display:grid;gap:1rem;margin-bottom:1.5rem;">
+        <div>
+          <label style="display:block;font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.375rem;">رقم الهاتف</label>
+          <input name="phone" value="{{ tenant.phone if tenant else user.phone }}" class="input" placeholder="+974 XXXX XXXX" style="direction:ltr;">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.375rem;">البريد الإلكتروني</label>
+          <input name="email" value="{{ tenant.email if tenant else user.email }}" class="input" type="email" style="direction:ltr;">
+        </div>
+        <div>
+          <label style="display:block;font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.375rem;">اسم المستخدم</label>
+          <input value="{{ user.username }}" disabled class="input" style="background:var(--bg);color:var(--text-muted);cursor:not-allowed;">
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">لا يمكن تغيير اسم المستخدم</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.75rem;">
+        <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+        <a href="/tenant-portal" class="btn btn-ghost">إلغاء</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

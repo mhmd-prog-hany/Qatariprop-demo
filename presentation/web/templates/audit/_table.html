@@ -1,0 +1,59 @@
+{% if logs %}
+<div class="card" style="overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>الكيان</th><th>التفاصيل</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;font-family:'JetBrains Mono',monospace;">
+            {{ log.created_at.strftime('%d/%m %H:%M') if log.created_at else '—' }}
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="avatar" style="width:26px;height:26px;font-size:0.6rem;">{{ log.username[0]|upper if log.username else '?' }}</div>
+              <span style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);">{{ log.username or '—' }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="badge {% if log.action in ('DELETE','REJECT') %}badge-emergency{% elif log.action in ('CREATE','APPROVE') %}badge-active{% else %}badge-pending{% endif %}">
+              {{ log.action or '—' }}
+            </span>
+          </td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">
+            {{ log.entity_type or '—' }}
+            {% if log.entity_id %}<span class="ref-chip" style="margin-right:6px;">#{{ log.entity_id }}</span>{% endif %}
+          </td>
+          <td style="font-size:0.78rem;color:var(--text-muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            {{ log.details or '—' }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages and total_pages > 1 %}
+  <div style="padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--bg-card-2);">
+    <span style="font-size:0.78rem;color:var(--text-muted);">{{ total or '' }} حدث</span>
+    <div class="pagination">
+      {% if page > 1 %}<a href="?page={{ page-1 }}" class="page-btn page-btn-nav">← السابق</a>{% endif %}
+      {% if page < total_pages %}<a href="?page={{ page+1 }}" class="page-btn page-btn-nav">التالي →</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state">
+  <div class="empty-state-icon">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+    </svg>
+  </div>
+  <div class="empty-state-title">لا توجد أحداث مسجلة</div>
+  <div class="empty-state-desc">ستظهر أحداث التدقيق هنا عند إجراء أي عمليات في النظام</div>
+</div></div>
+{% endif %}

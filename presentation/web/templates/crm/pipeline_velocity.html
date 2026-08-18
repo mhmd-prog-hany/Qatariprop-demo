@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}تقرير سرعة خط المبيعات{% endblock %}
+{% block page_title %}سرعة خط المبيعات{% endblock %}
+{% block header_actions %}
+<a href="/crm/pipelines/{{ pipeline_id }}/board" class="btn btn-ghost btn-sm">← العودة للوحة</a>
+{% endblock %}
+{% block content %}
+<div class="page-content max-w-3xl mx-auto">
+  <div class="card p-6">
+    <h3 class="font-semibold mb-5">متوسط الوقت في كل مرحلة</h3>
+    {% if not velocity %}
+    <div class="text-center text-muted py-8">لا توجد بيانات حركة بعد</div>
+    {% endif %}
+    <div class="space-y-4">
+      {% for stage_name, data in velocity.items() %}
+      <div class="flex items-center gap-4">
+        <div class="w-36 text-sm font-medium">{{ stage_name }}</div>
+        <div class="flex-1">
+          <div class="bg-gray-100 rounded-full h-6 overflow-hidden">
+            <div class="h-full rounded-full flex items-center px-3 text-white text-xs font-bold"
+                 style="width:{{ [data.avg_days / 30 * 100, 100]|min|int }}%;background:linear-gradient(90deg,#8B1A1A,#C9A227);">
+              {% if data.avg_days > 0 %}{{ data.avg_days }} يوم{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="text-sm text-muted w-24 text-left">{{ data.total_transitions }} انتقال</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-6 pt-4 border-t border-color text-sm text-muted">
+       المراحل التي تأخذ وقتاً طويلاً تشير إلى عقبات في عملية البيع
+    </div>
+  </div>
+</div>
+{% endblock %}

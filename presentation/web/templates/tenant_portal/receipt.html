@@ -1,0 +1,76 @@
+{% extends "tenant_portal/base.html" %}
+{% block title %}إيصال الدفع — بوابة المستأجر{% endblock %}
+{% block page_title %}إيصال الدفع{% endblock %}
+{% block content %}
+<div style="max-width:500px;margin:0 auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;">
+    <a href="/tenant-portal/payments" class="btn btn-ghost" style="font-size:0.8rem;">← المدفوعات</a>
+    <button onclick="window.print()" class="btn btn-ghost" style="font-size:0.8rem;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      طباعة / PDF
+    </button>
+  </div>
+
+  <div class="card" style="overflow:hidden;" id="receipt">
+    {# Receipt Header #}
+    <div style="background:linear-gradient(135deg,#1A3C5E,#0f2033);padding:2rem;text-align:center;color:#fff;">
+      <div style="font-size:0.7rem;font-weight:700;color:rgba(201,162,39,0.9);letter-spacing:0.12em;margin-bottom:0.5rem;">إيصال دفع رسمي</div>
+      <div style="font-size:1.375rem;font-weight:800;margin-bottom:0.25rem;">QatariProp</div>
+      <div style="font-size:0.8rem;color:rgba(255,255,255,0.6);">نظام إدارة العقارات القطرية</div>
+    </div>
+
+    {# Success badge #}
+    <div style="padding:1.25rem;text-align:center;border-bottom:1px solid var(--border);">
+      <div style="display:inline-flex;align-items:center;gap:0.5rem;background:#dcfce7;border:1px solid #86efac;border-radius:20px;padding:0.5rem 1.25rem;color:#166534;font-weight:700;font-size:0.875rem;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        تم الدفع بنجاح
+      </div>
+    </div>
+
+    {# Amount #}
+    <div style="padding:2rem;text-align:center;border-bottom:2px dashed var(--border);">
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.5rem;">المبلغ المدفوع</div>
+      <div style="font-size:2.5rem;font-weight:900;color:#1A3C5E;letter-spacing:-0.03em;">{{ '{:,.2f}'.format(payment.amount_paid.amount) }}</div>
+      <div style="font-size:1rem;color:var(--text-muted);font-weight:600;">ريال قطري</div>
+    </div>
+
+    {# Details #}
+    <div style="padding:1.5rem;">
+      {% set details = [
+        ('رقم الإيصال', payment.reference_number),
+        ('نوع الدفعة', payment.payment_type.label_ar if payment.payment_type.label_ar is defined else payment.payment_type.value),
+        ('تاريخ الدفع', payment.payment_date.strftime('%d/%m/%Y') if payment.payment_date else '—'),
+        ('طريقة الدفع', payment.payment_method.label_ar if payment.payment_method and payment.payment_method.label_ar is defined else (payment.payment_method.value if payment.payment_method else '—')),
+      ] %}
+      {% if payment.transaction_reference %}
+      {% set details = details + [('رقم المعاملة', payment.transaction_reference)] %}
+      {% endif %}
+      {% for label, value in details %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.625rem 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:0.8125rem;color:var(--text-muted);">{{ label }}</span>
+        <span style="font-size:0.8125rem;font-weight:700;font-family:{% if value and ('PAY-' in value|string or 'ch' in value|string|lower) %}'JetBrains Mono',monospace{% else %}inherit{% endif %};">{{ value }}</span>
+      </div>
+      {% endfor %}
+      {# Tenant info #}
+      {% if tenant %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.625rem 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:0.8125rem;color:var(--text-muted);">المستأجر</span>
+        <span style="font-size:0.8125rem;font-weight:700;">{{ tenant.first_name }} {{ tenant.last_name }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div style="padding:1.25rem 1.5rem;background:#f8f9fb;text-align:center;">
+      <div style="font-size:0.75rem;color:var(--text-muted);">هذا الإيصال صادر إلكترونياً من نظام QatariProp</div>
+    </div>
+  </div>
+</div>
+<style>
+@media print {
+  .tp-sidebar, .tp-header, .btn { display: none !important; }
+  .tp-main { margin: 0 !important; }
+  .tp-content { padding: 0 !important; }
+  #receipt { box-shadow: none !important; border: 1px solid #ddd !important; max-width: 100% !important; }
+}
+</style>
+{% endblock %}

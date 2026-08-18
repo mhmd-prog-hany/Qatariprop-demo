@@ -1,0 +1,419 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# QatariProp — CI / CD Pipeline
+#
+# Triggers:
+#   • كل push على main أو develop
+#   • كل Pull Request باتجاه main أو develop
+#   • يدوياً عبر workflow_dispatch
+#
+# Jobs:
+#   lint-backend    → ruff + mypy
+#   lint-frontend   → eslint + tsc --noEmit
+#   test-unit       → pytest unit (بدون DB)
+#   test-integration → pytest integration (PostgreSQL + Redis)
+#   build-frontend  → vite build  → artifact
+#   build-desktop   → matrix (ubuntu / macos / windows) PyInstaller
+#   security-scan   → bandit + pip-audit + trivy
+#   deploy-staging  → SSH deploy (على main فقط)
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: CI / CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+# إلغاء أي تشغيل سابق لنفس الـ branch لتوفير الـ minutes
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 1. Lint — Backend (ruff + mypy)
+# ═════════════════════════════════════════════════════════════════════════════
+jobs:
+  lint-backend:
+    name: 🐍 Lint — Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install lint tools
+        run: pip install ruff mypy types-requests
+
+      - name: ruff — style + imports
+        run: ruff check . --output-format=github
+
+      - name: ruff — formatting
+        run: ruff format --check .
+
+      - name: mypy — type check (core packages)
+        run: |
+          mypy domain application infrastructure \
+            --ignore-missing-imports \
+            --no-error-summary \
+            --pretty
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 2. Lint — Frontend (eslint + tsc)
+# ═════════════════════════════════════════════════════════════════════════════
+  lint-frontend:
+    name: ⚛️  Lint — Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-ui-shadcn
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web-ui-shadcn/package-lock.json
+
+      - run: npm ci --prefer-offline
+
+      - name: TypeScript — type check
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        run: npm run lint -- --max-warnings 0
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 3. Unit Tests (بدون DB — أسرع)
+# ═════════════════════════════════════════════════════════════════════════════
+  test-unit:
+    name: 🧪 Tests — Unit
+    runs-on: ubuntu-latest
+    needs: [lint-backend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: pytest unit
+        run: |
+          pytest tests/unit \
+            -m "not integration and not slow" \
+            --tb=short \
+            -q \
+            --junitxml=reports/junit-unit.xml \
+            --cov=. \
+            --cov-report=xml:reports/coverage.xml \
+            --cov-report=term-missing
+        env:
+          # بيئة افتراضية آمنة — لا تتصل بـ DB
+          APP_ENV: testing
+          JWT_SECRET_KEY: ci-test-secret-key-32-chars-minimum
+          SESSION_SECRET_KEY: ci-session-secret-32-chars-minimum!
+          ENCRYPTION_KEY: ci-encryption-key-32-chars-minimum!
+          DATABASE_URL: ""
+          REDIS_URL: ""
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          files: reports/coverage.xml
+          fail_ci_if_error: false
+
+      - name: Upload JUnit report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-unit
+          path: reports/junit-unit.xml
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 4. Integration Tests (PostgreSQL + Redis حقيقيان)
+# ═════════════════════════════════════════════════════════════════════════════
+  test-integration:
+    name: 🗄️  Tests — Integration
+    runs-on: ubuntu-latest
+    needs: [test-unit]
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB:       qatariprop_test
+          POSTGRES_USER:     qatariprop
+          POSTGRES_PASSWORD: ci_test_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U qatariprop"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run Alembic migrations
+        run: alembic upgrade head
+        env:
+          DATABASE_URL: postgresql://qatariprop:ci_test_password@localhost:5432/qatariprop_test
+          JWT_SECRET_KEY: ci-test-secret-key-32-chars-minimum
+          SESSION_SECRET_KEY: ci-session-secret-32-chars-minimum!
+          ENCRYPTION_KEY: ci-encryption-key-32-chars-minimum!
+
+      - name: pytest integration
+        run: |
+          pytest tests/integration tests/enterprise \
+            -m "not slow" \
+            --tb=short \
+            -q \
+            --junitxml=reports/junit-integration.xml
+        env:
+          APP_ENV: testing
+          DATABASE_URL: postgresql://qatariprop:ci_test_password@localhost:5432/qatariprop_test
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET_KEY: ci-test-secret-key-32-chars-minimum
+          SESSION_SECRET_KEY: ci-session-secret-32-chars-minimum!
+          ENCRYPTION_KEY: ci-encryption-key-32-chars-minimum!
+          # الخدمات الخارجية — Mock في بيئة CI
+          PAYMENT_PROVIDER: mock
+          WHATSAPP_ENABLED: "false"
+          OPENAI_API_KEY: ""
+          SENTRY_DSN: ""
+
+      - name: Upload JUnit report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-integration
+          path: reports/junit-integration.xml
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 5. Build — Frontend (Vite)
+# ═════════════════════════════════════════════════════════════════════════════
+  build-frontend:
+    name: 🏗️  Build — Frontend
+    runs-on: ubuntu-latest
+    needs: [lint-frontend]
+    defaults:
+      run:
+        working-directory: web-ui-shadcn
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web-ui-shadcn/package-lock.json
+
+      - run: npm ci --prefer-offline
+
+      - name: vite build
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: web-ui-shadcn/dist/
+          retention-days: 7
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 6. Build — Desktop (PyInstaller matrix)
+#
+#   يُشغَّل فقط على main أو عند تمرير build_desktop=true لـ workflow_dispatch.
+#   كل OS يُنتج executable مختلف — لا يوجد cross-compile.
+# ═════════════════════════════════════════════════════════════════════════════
+  build-desktop:
+    name: 🖥️  Build — Desktop (${{ matrix.os }})
+    needs: [test-unit, build-frontend]
+    if: |
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.build_desktop == 'true')
+    strategy:
+      fail-fast: false          # أكمل بقية المنصات لو واحدة فشلت
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact_name: QatariProp-linux
+            pyinstaller_args: "--onedir"
+          - os: macos-latest
+            artifact_name: QatariProp-macos
+            pyinstaller_args: "--onedir --windowed"
+          - os: windows-latest
+            artifact_name: QatariProp-windows
+            pyinstaller_args: "--onedir --windowed"
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # نزّل الـ frontend المبني من artifact سابق
+      - name: Download frontend dist
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: web-ui-shadcn/dist/
+
+      - name: Install backend dependencies
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller ${{ matrix.pyinstaller_args }} \
+            --name QatariProp \
+            --add-data "web-ui-shadcn/dist:web-ui-shadcn/dist" \
+            --add-data "presentation/templates:presentation/templates" \
+            --add-data "presentation/static:presentation/static" \
+            --hidden-import=psycopg2 \
+            --hidden-import=uvicorn.logging \
+            --hidden-import=uvicorn.loops.auto \
+            --hidden-import=uvicorn.protocols.http.auto \
+            web_main.py
+
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/QatariProp/
+          retention-days: 14
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 7. Security Scan (bandit + pip-audit + Trivy Docker)
+# ═════════════════════════════════════════════════════════════════════════════
+  security-scan:
+    name: 🔒 Security Scan
+    runs-on: ubuntu-latest
+    needs: [lint-backend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install security tools
+        run: pip install bandit pip-audit
+
+      - name: bandit — SAST scan
+        run: |
+          bandit -r . \
+            --exclude ./tests,./web-ui-shadcn,./mobile,./desktop \
+            -f json -o reports/bandit.json \
+            --severity-level medium \
+            || true   # تقرير فقط — لا يوقف CI (غيّر لـ exit-code لو أردت block)
+
+      - name: pip-audit — dependency CVEs
+        run: pip-audit -r requirements.txt --format json -o reports/pip-audit.json || true
+
+      - name: Trivy — Docker image scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          format: sarif
+          output: reports/trivy.sarif
+          exit-code: 0         # تقرير فقط في المرحلة الأولى
+
+      - name: Upload SARIF to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: reports/trivy.sarif
+
+      - name: Upload security reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-reports
+          path: reports/
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 8. Deploy — Staging (main فقط، بعد نجاح كل الـ tests)
+# ═════════════════════════════════════════════════════════════════════════════
+  deploy-staging:
+    name: 🚀 Deploy — Staging
+    runs-on: ubuntu-latest
+    needs: [test-integration, build-frontend, security-scan]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download frontend dist
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: web-ui-shadcn/dist/
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host:     ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.STAGING_SSH_USER }}
+          key:      ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          port:     ${{ secrets.STAGING_SSH_PORT || 22 }}
+          script: |
+            set -e
+            cd /opt/qatariprop
+
+            echo "⬇️  Pulling latest code..."
+            git pull origin main
+
+            echo "🐳  Rebuilding containers..."
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d --build \
+              --no-deps web redis
+
+            echo "🗄️  Running migrations..."
+            docker compose -f docker-compose.prod.yml exec -T web \
+              alembic upgrade head
+
+            echo "🧹  Cleaning old images..."
+            docker image prune -f
+
+            echo "✅  Deploy complete — $(date)"

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}عمولات الوسطاء{% endblock %}
+{% block page_title %}عمولات الوسطاء{% endblock %}
+
+{% block header_actions %}
+<a href="/commissions/export/excel" class="btn btn-ghost btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  تصدير
+</a>
+<a href="/commissions/new" class="btn btn-primary btn-sm">+ عمولة جديدة</a>
+{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.44.0/dist/apexcharts.min.js"></script>
+{% endblock %}
+
+{% block content %}
+
+{# KPIs #}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:24px;">
+  {% for label, val, color, sub in [
+    ('إجمالي العمولات', '{:,.0f}'.format(summary.total_gross), '#8B1A1A', summary.total_count|string ~ ' عقد'),
+    ('حصة الوسطاء', '{:,.0f}'.format(summary.total_agent), '#16a34a', 'ر.ق'),
+    ('حصة الوكالة', '{:,.0f}'.format(summary.total_agency), '#1A3C5E', 'ر.ق'),
+    ('معلقة للصرف', '{:,.0f}'.format(summary.pending_gross), '#C9A227', summary.pending_count|string ~ ' عمولة'),
+  ] %}
+  <div class="stat-card" style="--stat-color:{{ color }};text-align:center;">
+    <div class="stat-label">{{ label }}</div>
+    <div class="stat-value" style="color:{{ color }};font-size:1.75rem;margin-top:10px;">{{ val }}</div>
+    <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">{{ sub }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+{# Chart + Quick links #}
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;">
+  <div class="card" style="padding:22px;">
+    <div class="chart-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div style="font-weight:700;font-size:0.9375rem;color:var(--text-primary);">أداء الوسطاء</div>
+    </div>
+    <div id="chart-agent-perf"></div>
+  </div>
+  <div class="card" style="padding:20px;display:flex;flex-direction:column;gap:8px;">
+    <div style="font-weight:700;font-size:0.875rem;color:var(--text-primary);margin-bottom:8px;">روابط سريعة</div>
+    <a href="/commissions/agents" class="btn btn-ghost" style="justify-content:flex-start;width:100%;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M3 21v-2a7 7 0 0114 0v2"/></svg>
+      إدارة الوسطاء
+    </a>
+    <a href="/commissions/rules" class="btn btn-ghost" style="justify-content:flex-start;width:100%;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      قواعد العمولات
+    </a>
+    <a href="/commissions/new" class="btn btn-primary" style="justify-content:flex-start;width:100%;margin-top:4px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      عمولة جديدة
+    </a>
+  </div>
+</div>
+
+{# Filters + commissions table #}
+<div class="card" style="overflow:hidden;">
+  <div class="section-header">
+    <div class="section-title">العمولات ({{ total }})</div>
+    <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <select name="agent_id" class="input" style="width:140px;padding:6px 10px;" onchange="this.form.submit()">
+        <option value="">كل الوسطاء</option>
+        {% for a in agents %}
+        <option value="{{ a.id }}" {% if filters.agent_id == a.id|string %}selected{% endif %}>{{ a.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status" class="input" style="width:120px;padding:6px 10px;" onchange="this.form.submit()">
+        <option value="">كل الحالات</option>
+        {% for s,l in [('pending','معلق'),('approved','موافق'),('paid','مدفوع'),('cancelled','ملغي')] %}
+        <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ l }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  {% if commissions %}
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>الوسيط</th><th>العقار</th><th>إجمالي العمولة</th><th>حصة الوسيط</th><th>حصة الوكالة</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+      <tbody>
+        {% for c in commissions %}
+        <tr>
+          <td style="font-weight:600;color:var(--text-primary);">{{ c.agent.name if c.agent else '—' }}</td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ c.property.name if c.property else '—' }}</td>
+          <td><span style="font-weight:700;color:var(--text-primary);">{{ '{:,.0f}'.format(c.gross_commission) }}</span><span style="font-size:0.7rem;color:var(--text-muted);margin-right:3px;">ر.ق</span></td>
+          <td style="color:var(--success);font-weight:600;">{{ '{:,.0f}'.format(c.agent_share) }} ر.ق</td>
+          <td style="color:var(--info);font-weight:600;">{{ '{:,.0f}'.format(c.agency_share) }} ر.ق</td>
+          <td>
+            <span class="badge badge-{{ c.status.value }}">
+              <span class="badge-dot"></span>
+              {% if c.status.value == 'pending' %}معلق{% elif c.status.value == 'paid' %}مدفوع{% elif c.status.value == 'approved' %}موافق{% else %}{{ c.status.value }}{% endif %}
+            </span>
+          </td>
+          <td style="font-size:0.78rem;color:var(--text-muted);">{{ c.created_at.strftime('%d/%m/%Y') if c.created_at else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+    <div class="empty-state-title">لا توجد عمولات</div>
+    <div class="empty-state-desc">ستظهر عمولات الوسطاء هنا عند إضافتها</div>
+    <a href="/commissions/new" class="btn btn-primary">+ إضافة عمولة</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const isDark = document.documentElement.classList.contains('dark');
+  const tc = isDark ? '#8fa0b0' : '#4a5568';
+  const gc = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const agentNames = {{ (commissions | map(attribute='agent') | map(attribute='name') | list | unique | list | tojson) if commissions else '[]' }};
+  const agentTotals = {{ (commissions | groupby('agent.name') | map(attribute=1) | map('sum', attribute='gross_commission') | list | tojson) if commissions else '[]' }};
+  if (document.querySelector('#chart-agent-perf') && agentNames.length) {
+    new ApexCharts(document.querySelector('#chart-agent-perf'), {
+      chart:{ type:'bar', height:220, background:'transparent', toolbar:{show:false}, fontFamily:'IBM Plex Sans Arabic,sans-serif' },
+      series:[{ name:'إجمالي العمولات', data:agentTotals }],
+      xaxis:{ categories:agentNames, labels:{style:{colors:tc,fontSize:'11px'}}, axisBorder:{show:false} },
+      yaxis:{ labels:{style:{colors:tc,fontSize:'11px'}} },
+      colors:['#8B1A1A'], plotOptions:{bar:{borderRadius:5,columnWidth:'55%'}},
+      dataLabels:{enabled:false}, grid:{borderColor:gc,strokeDashArray:3},
+      theme:{mode:isDark?'dark':'light'}, tooltip:{theme:isDark?'dark':'light'},
+    }).render();
+  }
+</script>
+{% endblock %}

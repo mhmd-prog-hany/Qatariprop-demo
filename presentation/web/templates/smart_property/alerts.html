@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}التنبيهات الأمنية{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> مركز التنبيهات</h1>
+    <p class="page-subtitle">تنبيهات الأمن والأجهزة في الوقت الفعلي</p>
+  </div>
+  <a href="/smart-property" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+{% if alerts %}
+<div style="display:flex;flex-direction:column;gap:12px;">
+  {% for alert in alerts %}
+  <div class="card" style="border-right:4px solid {{ 'var(--danger)' if alert.severity == 'critical' else ('var(--warning)' if alert.severity == 'high' else ('var(--brand)' if alert.severity == 'medium' else 'var(--border)')) }};" id="alert-{{ alert.id }}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <span class="badge badge-{{ 'danger' if alert.severity == 'critical' else ('warning' if alert.severity == 'high' else ('primary' if alert.severity == 'medium' else 'ghost')) }}">
+            {{ {'critical':'حرج','high':'مرتفع','medium':'متوسط','low':'منخفض'}.get(alert.severity, alert.severity) }}
+          </span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">{{ alert.alert_type.replace('_',' ').title() }}</span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">{{ alert.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+        </div>
+        <h3 style="font-size:0.95rem;font-weight:600;margin:0 0 6px 0;">{{ alert.title }}</h3>
+        {% if alert.description %}
+        <p style="font-size:0.85rem;color:var(--text-muted);margin:0;">{{ alert.description }}</p>
+        {% endif %}
+        {% if alert.is_acknowledged %}
+        <div style="margin-top:8px;font-size:0.75rem;color:var(--success);"> تم الإقرار به</div>
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;margin-right:12px;">
+        {% if not alert.is_acknowledged %}
+        <button onclick="ackAlert({{ alert.id }}, this)" class="btn btn-ghost btn-sm">إقرار</button>
+        {% endif %}
+        <button onclick="resolveAlert({{ alert.id }})" class="btn btn-success btn-sm">حل </button>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if total_pages > 1 %}
+<div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
+  {% for p in range(1, total_pages + 1) %}
+  <a href="?page={{ p }}" class="btn btn-sm {% if p == page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card" style="text-align:center;padding:60px;">
+  <div style="font-size:3rem;margin-bottom:16px;"></div>
+  <h3>لا توجد تنبيهات نشطة</h3>
+  <p style="color:var(--text-muted);">جميع الأجهزة تعمل بشكل طبيعي.</p>
+</div>
+{% endif %}
+
+<script>
+async function ackAlert(id, btn) {
+  const r = await fetch('/smart-property/alerts/' + id + '/acknowledge', {method:'POST'});
+  const d = await r.json();
+  if (d.success) {
+    btn.remove();
+    const card = document.getElementById('alert-' + id);
+    const info = card.querySelector('[style*="flex:1"]');
+    const note = document.createElement('div');
+    note.style.cssText = 'margin-top:8px;font-size:0.75rem;color:var(--success);';
+    note.textContent = ' تم الإقرار به';
+    info.appendChild(note);
+  }
+}
+
+async function resolveAlert(id) {
+  const r = await fetch('/smart-property/alerts/' + id + '/resolve', {method:'POST'});
+  const d = await r.json();
+  if (d.success) {
+    const el = document.getElementById('alert-' + id);
+    el.style.opacity = '0';
+    el.style.transition = 'opacity .3s';
+    setTimeout(() => el.remove(), 300);
+  }
+}
+</script>
+{% endblock %}

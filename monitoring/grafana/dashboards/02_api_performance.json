@@ -1,0 +1,72 @@
+{
+  "title": "QatariProp — API Performance Dashboard",
+  "uid": "qp-api",
+  "tags": ["qatariprop", "api", "performance"],
+  "timezone": "Asia/Qatar",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Request Rate (req/s)",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(rate(qatariprop_http_requests_total[5m]))", "legendFormat": "req/s"}],
+      "fieldConfig": {"defaults": {"unit": "reqps"}}
+    },
+    {
+      "id": 2,
+      "title": "P50 Latency",
+      "type": "stat",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "histogram_quantile(0.50, sum(rate(qatariprop_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p50"}],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 3,
+      "title": "P95 Latency",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(qatariprop_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95"}],
+      "fieldConfig": {"defaults": {"unit": "s", "thresholds": {"steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 0.5}, {"color": "red", "value": 2}]}}}
+    },
+    {
+      "id": 4,
+      "title": "P99 Latency",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "histogram_quantile(0.99, sum(rate(qatariprop_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p99"}],
+      "fieldConfig": {"defaults": {"unit": "s", "thresholds": {"steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}]}}}
+    },
+    {
+      "id": 5,
+      "title": "Request Rate by Endpoint",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "targets": [{"expr": "sum(rate(qatariprop_http_requests_total[5m])) by (endpoint)", "legendFormat": "{{endpoint}}"}]
+    },
+    {
+      "id": 6,
+      "title": "Latency Heatmap by Endpoint",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum(rate(qatariprop_http_request_duration_seconds_bucket[5m])) by (le, endpoint))", "legendFormat": "p95 {{endpoint}}"}
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Error Rate by Endpoint",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [{"expr": "sum(rate(qatariprop_http_errors_total[5m])) by (endpoint, status)", "legendFormat": "{{endpoint}} [{{status}}]"}]
+    },
+    {
+      "id": 8,
+      "title": "In-Progress Requests",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "targets": [{"expr": "sum(qatariprop_http_requests_in_progress) by (method)", "legendFormat": "{{method}}"}]
+    }
+  ]
+}

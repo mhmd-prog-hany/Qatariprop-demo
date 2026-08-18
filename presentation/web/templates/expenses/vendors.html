@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}الموردون{% endblock %}
+{% block page_title %}إدارة الموردين{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+  <button onclick="document.getElementById('new-vendor-modal').style.display='flex'" class="btn btn-primary">+ مورد جديد</button>
+</div>
+<div class="card" style="overflow:hidden;">
+  <table class="data-table">
+    <thead><tr><th>الاسم</th><th>النوع</th><th>جهة الاتصال</th><th>الهاتف</th><th>البريد</th><th>التقييم</th><th>الحالة</th></tr></thead>
+    <tbody>
+      {% for v in vendors %}
+      <tr>
+        <td style="font-weight:600;">{{ v.name }}</td>
+        <td><span class="badge">{{ v.vendor_type }}</span></td>
+        <td>{{ v.contact_name or '—' }}</td>
+        <td>{{ v.phone or '—' }}</td>
+        <td>{{ v.email or '—' }}</td>
+        <td>{% for i in range(v.rating) %}{% endfor %}{% if not v.rating %}—{% endif %}</td>
+        <td><span class="badge badge-{{ 'available' if v.is_active else 'maintenance' }}">{{ 'نشط' if v.is_active else 'غير نشط' }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">لا يوجد موردون</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="new-vendor-modal" style="display:none;position:fixed;inset:0;background:#0008;z-index:1000;align-items:center;justify-content:center;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:var(--r-lg);padding:2rem;width:min(500px,95vw);max-height:90vh;overflow-y:auto;">
+    <h3 style="font-size:1rem;font-weight:700;margin-bottom:1.25rem;">إضافة مورد جديد</h3>
+    <form method="post" action="/expenses/vendors/new">
+      <div style="display:grid;gap:1rem;">
+        <div><label class="label">الاسم *</label><input type="text" name="name" class="input" required></div>
+        <div><label class="label">نوع المورد</label>
+          <select name="vendor_type" class="input">
+            {% for t,l in [('contractor','مقاول'),('supplier','مورد'),('utility','خدمات عامة'),('service','خدمات')] %}
+            <option value="{{ t }}">{{ l }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div><label class="label">جهة الاتصال</label><input type="text" name="contact_name" class="input"></div>
+        <div><label class="label">الهاتف</label><input type="tel" name="phone" class="input"></div>
+        <div><label class="label">البريد الإلكتروني</label><input type="email" name="email" class="input"></div>
+      </div>
+      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.25rem;">
+        <button type="button" onclick="document.getElementById('new-vendor-modal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+        <button type="submit" class="btn btn-primary">حفظ</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

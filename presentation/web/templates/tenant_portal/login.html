@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>بوابة المستأجر — QatariProp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif; background: #f0f4f8; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+    .card { background: #fff; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.10), 0 4px 16px rgba(0,0,0,0.06); overflow: hidden; width: 100%; max-width: 440px; }
+    .input { width: 100%; padding: 0.75rem 1rem; border: 1.5px solid #e5e9f0; border-radius: 10px; font-size: 0.9375rem; font-family: inherit; background: #f8f9fb; color: #0f172a; transition: border-color 0.15s, box-shadow 0.15s; outline: none; }
+    .input:focus { border-color: #1A3C5E; box-shadow: 0 0 0 3px rgba(26,60,94,0.12); background: #fff; }
+    .btn { display: block; width: 100%; padding: 0.8125rem; border: none; border-radius: 10px; font-size: 0.9375rem; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .btn-primary { background: linear-gradient(135deg, #1A3C5E, #0f2033); color: #fff; }
+    .btn-primary:hover { background: linear-gradient(135deg, #142D47, #0a1520); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,60,94,0.3); }
+    label { display: block; font-size: 0.8125rem; font-weight: 600; color: #475569; margin-bottom: 0.375rem; }
+    .error { background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; padding: 0.75rem 1rem; color: #991b1b; font-size: 0.875rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    {# Header #}
+    <div style="background:linear-gradient(135deg,#1A3C5E 0%,#0f2033 60%,#8B1A1A 100%);padding:2.5rem 2rem;text-align:center;position:relative;overflow:hidden;">
+      <div style="position:absolute;top:-30px;left:-30px;width:120px;height:120px;border-radius:50%;background:rgba(201,162,39,0.1);"></div>
+      <div style="position:absolute;bottom:-40px;right:-20px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,0.04);"></div>
+      <div style="position:relative;">
+        <div style="width:56px;height:56px;background:rgba(201,162,39,0.2);border:2px solid rgba(201,162,39,0.4);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9A227" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div style="font-size:0.7rem;font-weight:700;color:rgba(201,162,39,0.9);letter-spacing:0.1em;margin-bottom:0.375rem;">TENANT PORTAL</div>
+        <h1 style="font-size:1.375rem;font-weight:800;color:#fff;margin:0 0 0.25rem;">بوابة المستأجر</h1>
+        <p style="color:rgba(255,255,255,0.6);font-size:0.8125rem;">QatariProp — نظام إدارة العقارات</p>
+      </div>
+    </div>
+
+    {# Form #}
+    <div style="padding:2rem;">
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" action="/tenant-portal/login">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+        <div style="display:grid;gap:1rem;margin-bottom:1.5rem;">
+          <div>
+            <label for="username">اسم المستخدم</label>
+            <input id="username" name="username" type="text" required autocomplete="username" class="input" placeholder="أدخل اسم المستخدم">
+          </div>
+          <div>
+            <label for="password">كلمة المرور</label>
+            <input id="password" name="password" type="password" required autocomplete="current-password" class="input" placeholder="••••••••">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">
+          تسجيل الدخول
+        </button>
+      </form>
+
+      <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid #e5e9f0;text-align:center;">
+        <a href="/login" style="font-size:0.8125rem;color:#64748b;text-decoration:none;" onmouseover="this.style.color='#1A3C5E'" onmouseout="this.style.color='#64748b'">
+          الدخول للوحة الإدارة الرئيسية
+        </a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

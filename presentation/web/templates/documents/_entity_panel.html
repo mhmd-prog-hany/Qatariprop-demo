@@ -1,0 +1,176 @@
+{% comment %}
+  templates/documents/_entity_panel.html
+  Embeddable document panel for entity detail pages (property, tenant, contract, etc.)
+  Load via HTMX: hx-get="/documents/entity/property/42"
+{% endcomment %}
+
+<div class="entity-doc-panel" id="doc-panel-{{ entity_type }}-{{ entity_id }}">
+
+  <!-- Panel header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      <span style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);">الوثائق المرفقة</span>
+      {% if documents %}
+      <span style="font-size:0.75rem;font-weight:700;padding:2px 9px;background:var(--brand-subtle,#fdf4f4);color:var(--brand);border-radius:999px;">
+        {{ documents | length }}
+      </span>
+      {% endif %}
+    </div>
+    <button onclick="openEntityUploadModal('{{ entity_type }}', {{ entity_id }})" class="btn btn-secondary" style="font-size:0.78125rem;padding:5px 12px;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      إرفاق وثيقة
+    </button>
+  </div>
+
+  {% if documents %}
+  <!-- Document list -->
+  <div style="display:flex;flex-direction:column;gap:8px;">
+    {% for doc in documents %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg-subtle,#f8f9fb);border:1px solid var(--border);border-radius:var(--r);transition:all var(--t);"
+         onmouseover="this.style.borderColor='var(--brand)'" onmouseout="this.style.borderColor='var(--border)'">
+
+      <!-- Type icon -->
+      <div style="width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;
+                  {% if doc.is_pdf %}background:linear-gradient(135deg,#fee2e2,#fecaca);
+                  {% elif doc.is_image %}background:linear-gradient(135deg,#dbeafe,#bfdbfe);
+                  {% elif doc.extension == 'xlsx' %}background:linear-gradient(135deg,#dcfce7,#bbf7d0);
+                  {% else %}background:var(--bg-hover);{% endif %}">
+        {% if doc.is_pdf %}
+        {% elif doc.is_image %}
+        {% elif doc.extension == 'xlsx' %}
+        {% elif doc.extension in ['docx','doc'] %}
+        {% else %}{% endif %}
+      </div>
+
+      <!-- Info -->
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:0.84375rem;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          {{ doc.original_name }}
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;display:flex;gap:8px;">
+          <span>{{ doc.file_size_human }}</span>
+          <span>·</span>
+          <span>{{ doc.category_label }}</span>
+          <span>·</span>
+          <span>{{ doc.created_at }}</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        {% if doc.is_image %}
+        <button onclick="openLightbox('/documents/{{ doc.id }}/view', '{{ doc.original_name }}')"
+                class="btn btn-ghost" style="padding:5px 8px;font-size:0.78125rem;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        {% elif doc.is_pdf %}
+        <button onclick="openPDFPreview('/documents/{{ doc.id }}/view', '{{ doc.original_name }}')"
+                class="btn btn-ghost" style="padding:5px 8px;font-size:0.78125rem;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        {% endif %}
+        <a href="/documents/{{ doc.id }}/download" class="btn btn-ghost" style="padding:5px 8px;font-size:0.78125rem;" title="تنزيل">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </a>
+        <form method="post" action="/documents/{{ doc.id }}/delete"
+              onsubmit="return confirm('حذف الوثيقة؟')"
+              hx-post="/documents/{{ doc.id }}/delete"
+              hx-target="#doc-panel-{{ entity_type }}-{{ entity_id }}"
+              hx-swap="outerHTML"
+              style="display:inline;">
+          <input type="hidden" name="entity_type" value="{{ entity_type }}">
+          <input type="hidden" name="entity_id" value="{{ entity_id }}">
+          <button type="submit" class="btn btn-danger" style="padding:5px 8px;font-size:0.78125rem;" title="حذف">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- Empty state -->
+  <div style="text-align:center;padding:2rem 1rem;border:1.5px dashed var(--border);border-radius:var(--r-lg);">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" style="margin:0 auto 10px;">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+    </svg>
+    <p style="font-size:0.875rem;color:var(--text-muted);">لا توجد وثائق مرفقة بعد</p>
+    <button onclick="openEntityUploadModal('{{ entity_type }}', {{ entity_id }})"
+            class="btn btn-secondary" style="margin-top:10px;font-size:0.8125rem;">
+      إرفاق أول وثيقة
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Inline upload modal (entity-specific) -->
+<div id="entityUploadModal-{{ entity_type }}-{{ entity_id }}" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:900;align-items:flex-start;justify-content:center;padding:3rem 1rem;backdrop-filter:blur(3px);">
+  <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-xl);width:min(520px,100%);box-shadow:var(--shadow-xl);animation:scaleIn .2s ease;overflow:hidden;">
+    <div style="padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:0.9375rem;font-weight:800;color:var(--text-primary);">إرفاق وثيقة</div>
+        <div style="font-size:0.78125rem;color:var(--text-muted);margin-top:2px;">{{ entity_type }} #{{ entity_id }}</div>
+      </div>
+      <button onclick="closeEntityUploadModal('{{ entity_type }}', {{ entity_id }})" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.1rem;"></button>
+    </div>
+    <form method="post" action="/documents/upload" enctype="multipart/form-data"
+          style="padding:18px 22px;">
+      <input type="hidden" name="entity_type" value="{{ entity_type }}">
+      <input type="hidden" name="entity_id" value="{{ entity_id }}">
+
+      <div style="margin-bottom:12px;">
+        <label class="label">الملف *</label>
+        <input type="file" name="file" class="input" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx" required>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div>
+          <label class="label">التصنيف</label>
+          <select name="category" class="input">
+            {% for cat, label in {
+              'contract':'عقد','qid':'بطاقة هوية','passport':'جواز سفر',
+              'property_photo':'صورة العقار','receipt':'إيصال','invoice':'فاتورة',
+              'maintenance_photo':'صورة صيانة','financial':'مالي','general':'عام'
+            }.items() %}
+            <option value="{{ cat }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="label">الوسوم</label>
+          <input name="tags" class="input" placeholder="وسوم…">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+        <button type="button" onclick="closeEntityUploadModal('{{ entity_type }}', {{ entity_id }})" class="btn btn-secondary">إلغاء</button>
+        <button type="submit" class="btn btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          رفع
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEntityUploadModal(type, id) {
+  const modal = document.getElementById('entityUploadModal-' + type + '-' + id);
+  if (modal) { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+}
+function closeEntityUploadModal(type, id) {
+  const modal = document.getElementById('entityUploadModal-' + type + '-' + id);
+  if (modal) { modal.style.display = 'none'; document.body.style.overflow = ''; }
+}
+</script>

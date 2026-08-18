@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}تفاصيل الدفعة{% endblock %}
+{% block page_title %}تفاصيل الدفعة{% endblock %}
+
+{% block header_actions %}
+<a href="/payments" class="btn btn-ghost btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;max-width:960px;">
+
+  <div class="card" style="padding:24px;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;">
+      <div>
+        <span class="badge badge-{{ payment.status.value }}" style="margin-bottom:10px;"><span class="badge-dot"></span>
+          {% if payment.status.value == 'paid' %}مدفوع{% elif payment.status.value == 'pending' %}معلق{% elif payment.status.value == 'overdue' %}متأخر{% elif payment.status.value == 'partial' %}جزئي{% else %}{{ payment.status.value }}{% endif %}
+        </span>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--text-muted);margin-top:4px;">{{ payment.reference_number }}</div>
+      </div>
+      <div style="text-align:left;">
+        <div style="font-size:2rem;font-weight:900;color:var(--brand);letter-spacing:-0.04em;line-height:1;">{{ '{:,.0f}'.format(payment.amount_due.amount) }}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">{{ payment.amount_due.currency }}</div>
+      </div>
+    </div>
+
+    <div class="detail-row"><span class="detail-key">نوع الدفعة</span><span class="detail-val">{{ payment.payment_type.label_ar if payment.payment_type.label_ar is defined else payment.payment_type.value }}</span></div>
+    <div class="detail-row"><span class="detail-key">المبلغ المستحق</span><span class="detail-val" style="font-weight:700;color:var(--text-primary);">{{ '{:,.0f}'.format(payment.amount_due.amount) }} {{ payment.amount_due.currency }}</span></div>
+    <div class="detail-row"><span class="detail-key">المبلغ المدفوع</span><span class="detail-val" style="font-weight:700;color:var(--success);">{{ '{:,.0f}'.format(payment.amount_paid.amount) }} {{ payment.amount_paid.currency }}</span></div>
+    <div class="detail-row"><span class="detail-key">تاريخ الاستحقاق</span><span class="detail-val">{{ payment.due_date.strftime('%d/%m/%Y') }}</span></div>
+    {% if payment.payment_date %}
+    <div class="detail-row"><span class="detail-key">تاريخ الدفع</span><span class="detail-val">{{ payment.payment_date.strftime('%d/%m/%Y') }}</span></div>
+    {% endif %}
+    {% if payment.gateway %}
+    <div class="detail-row"><span class="detail-key">بوابة الدفع</span><span class="detail-val"><span class="ref-chip">{{ payment.gateway }}</span></span></div>
+    {% endif %}
+    {% if payment.transaction_id %}
+    <div class="detail-row"><span class="detail-key">رقم المعاملة</span><span class="detail-val" style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">{{ payment.transaction_id }}</span></div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px;">
+    {% if payment.status.value in ('pending','overdue','partial') %}
+    <div class="card" style="padding:20px;">
+      <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">الدفع الإلكتروني</div>
+      <form method="post" action="/payments/{{ payment.id }}/initiate" style="display:flex;flex-direction:column;gap:10px;">
+        <select name="gateway" class="input">
+          <option value="hyperpay">HyperPay</option>
+          <option value="tap">Tap Payments</option>
+          <option value="qpay">QPay</option>
+        </select>
+        <button type="submit" class="btn btn-primary" style="justify-content:center;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          ادفع الآن
+        </button>
+      </form>
+    </div>
+    {% endif %}
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+      <a href="/pdf/payment/receipt/{{ payment.id }}" target="_blank" class="btn btn-ghost" style="width:100%;justify-content:center;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        طباعة الإيصال
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

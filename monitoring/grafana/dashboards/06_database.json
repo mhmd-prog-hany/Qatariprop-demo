@@ -1,0 +1,72 @@
+{
+  "title": "QatariProp — Database Dashboard",
+  "uid": "qp-database",
+  "tags": ["qatariprop", "database", "postgresql"],
+  "timezone": "Asia/Qatar",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "title": "Query Rate (q/s)",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(rate(qatariprop_db_queries_total[5m]))", "legendFormat": "Queries/s"}],
+      "fieldConfig": {"defaults": {"unit": "reqps"}}
+    },
+    {
+      "id": 2, "title": "Slow Queries (1h)",
+      "type": "stat",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_db_slow_queries_total[1h]))", "legendFormat": "Slow Queries"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps":[{"color":"green","value":null},{"color":"yellow","value":5},{"color":"red","value":20}]}}}
+    },
+    {
+      "id": 3, "title": "DB P95 Latency",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(qatariprop_db_query_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95"}],
+      "fieldConfig": {"defaults": {"unit": "s", "thresholds": {"steps":[{"color":"green","value":null},{"color":"yellow","value":0.1},{"color":"red","value":1}]}}}
+    },
+    {
+      "id": 4, "title": "DB Errors (1h)",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_db_errors_total[1h]))", "legendFormat": "Errors"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps":[{"color":"green","value":null},{"color":"red","value":1}]}}}
+    },
+    {
+      "id": 5, "title": "Query Rate by Operation",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(qatariprop_db_queries_total[5m])) by (operation)", "legendFormat": "{{operation}}"}
+      ]
+    },
+    {
+      "id": 6, "title": "Query Latency by Operation",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum(rate(qatariprop_db_query_duration_seconds_bucket[5m])) by (le, operation))", "legendFormat": "p95 {{operation}}"},
+        {"expr": "histogram_quantile(0.50, sum(rate(qatariprop_db_query_duration_seconds_bucket[5m])) by (le, operation))", "legendFormat": "p50 {{operation}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 7, "title": "Connection Pool",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "qatariprop_db_pool_connections", "legendFormat": "{{state}}"}
+      ]
+    },
+    {
+      "id": 8, "title": "DB Errors by Type",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(qatariprop_db_errors_total[5m])) by (error_type)", "legendFormat": "{{error_type}}"}
+      ]
+    }
+  ]
+}

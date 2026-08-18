@@ -1,0 +1,192 @@
+{% extends "_base.html" %}
+{% block body %}
+
+<div class="running-header">
+  <span class="doc-title">فاتورة / Invoice</span>
+  <span class="doc-ref">{{ invoice.invoice_number }}</span>
+</div>
+<div class="page-footer">
+  <span class="footer-brand">QatariProp — نظام إدارة العقارات</span>
+  <span class="page-num"></span>
+  <span class="footer-date">{{ now | datetime }}</span>
+</div>
+
+{#  Document Header  #}
+<div class="doc-header">
+  <div class="brand-block">
+    <div class="brand-name">QatariProp</div>
+    <div class="brand-subtitle-ar">قطاري بروب لإدارة العقارات</div>
+    <div class="brand-subtitle">Real Estate Management System — Qatar</div>
+  </div>
+  <div class="doc-meta-block">
+    <div class="doc-type-badge">فاتورة / Invoice</div>
+    <div class="doc-number">{{ invoice.invoice_number }}</div>
+    <div class="doc-date-issued">
+      تاريخ الإصدار: {{ invoice.created_at | date }}<br>
+      تاريخ الاستحقاق: <strong>{{ invoice.due_date | date }}</strong>
+    </div>
+  </div>
+</div>
+
+{#  Bill From / To  #}
+<div class="parties-grid">
+  <div class="party-box owner-box">
+    <div class="party-role owner">من / From</div>
+    <div class="party-name-en">{{ owner.first_name }} {{ owner.last_name }}</div>
+    {% if owner.first_name_ar %}<div class="party-name-ar">{{ owner.first_name_ar }} {{ owner.last_name_ar }}</div>{% endif %}
+    <div class="party-detail">
+      {% if owner.phone %}هاتف: <span>{{ owner.phone }}</span><br>{% endif %}
+      {% if owner.email %}البريد: <span>{{ owner.email }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="party-box tenant-box">
+    <div class="party-role tenant">إلى / To</div>
+    <div class="party-name-en">{{ tenant.first_name }} {{ tenant.last_name }}</div>
+    {% if tenant.first_name_ar %}<div class="party-name-ar">{{ tenant.first_name_ar }} {{ tenant.last_name_ar }}</div>{% endif %}
+    <div class="party-detail">
+      QID: <span>{{ tenant.national_id }}</span><br>
+      {% if tenant.phone %}هاتف: <span>{{ tenant.phone }}</span><br>{% endif %}
+      {% if tenant.email %}البريد: <span>{{ tenant.email }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+{#  Invoice Details  #}
+<div class="section">
+  <div class="section-title">تفاصيل الفاتورة / Invoice Details</div>
+  <div class="info-grid-3">
+    <div class="info-item">
+      <span class="info-label">رقم العقد / Contract</span>
+      <span class="info-value mono">{{ invoice.contract_number }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">العقار / Property</span>
+      <span class="info-value">{{ property.name }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">فترة الإيجار / Period</span>
+      <span class="info-value">{{ invoice.period_label }}</span>
+    </div>
+  </div>
+</div>
+
+{#  Line Items  #}
+<div class="section">
+  <table class="fin-table">
+    <thead>
+      <tr>
+        <th class="col-num">#</th>
+        <th class="col-desc">البيان / Description</th>
+        <th class="col-date">الفترة / Period</th>
+        <th class="col-amount">المبلغ / Amount</th>
+        <th class="col-status">الحالة / Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for line in line_items %}
+      <tr>
+        <td class="col-num">{{ loop.index }}</td>
+        <td class="col-desc">{{ line.description }}</td>
+        <td class="col-date text-left">{{ line.period or '—' }}</td>
+        <td class="col-amount">{{ line.amount | currency(currency) }}</td>
+        <td class="col-status">
+          <span class="status-badge status-{{ line.status | lower }}">{{ line.status }}</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{#  Totals  #}
+<div class="totals-box">
+  <div class="totals-rows">
+    {% if subtotal != total %}
+    <div class="totals-row subtotal">
+      <span class="totals-label">المجموع / Subtotal</span>
+      <span class="totals-value">{{ subtotal | currency(currency) }}</span>
+    </div>
+    {% endif %}
+    {% if discount %}
+    <div class="totals-row">
+      <span class="totals-label">خصم / Discount</span>
+      <span class="totals-value" style="color:var(--success);">- {{ discount | currency(currency) }}</span>
+    </div>
+    {% endif %}
+    {% if vat %}
+    <div class="totals-row">
+      <span class="totals-label">ضريبة القيمة المضافة / VAT ({{ vat_rate }}%)</span>
+      <span class="totals-value">{{ vat | currency(currency) }}</span>
+    </div>
+    {% endif %}
+    <div class="totals-row grand">
+      <span class="totals-label">الإجمالي / Total Due</span>
+      <span class="totals-value">{{ total | currency(currency) }}</span>
+    </div>
+  </div>
+</div>
+
+{#  Payment History  #}
+{% if payments %}
+<div class="section">
+  <div class="section-title">سجل المدفوعات / Payment History</div>
+  <table class="schedule-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>تاريخ الدفع / Date</th>
+        <th>طريقة الدفع / Method</th>
+        <th>رقم المرجع / Reference</th>
+        <th style="text-align:left;">المبلغ / Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in payments %}
+      <tr>
+        <td style="text-align:center;color:var(--text-muted);">{{ loop.index }}</td>
+        <td style="text-align:center;direction:ltr;">{{ p.payment_date | date }}</td>
+        <td style="text-align:center;">{{ p.payment_method }}</td>
+        <td style="text-align:center;font-family:monospace;font-size:8pt;">{{ p.reference or '—' }}</td>
+        <td style="direction:ltr;font-weight:600;color:var(--success);">{{ p.amount | currency(currency) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4" style="font-weight:700;">إجمالي المدفوعات / Total Paid</td>
+        <td style="direction:ltr;font-weight:800;color:var(--success);">{{ total_paid | currency(currency) }}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  {% if balance > 0 %}
+  <div style="margin-top:4mm;padding:3mm 5mm;background:#fef2f2;border:1px solid #fecaca;border-radius:5px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:9pt;font-weight:600;color:var(--danger);">الرصيد المتبقي / Outstanding Balance</span>
+    <span style="font-size:11pt;font-weight:800;color:var(--danger);direction:ltr;">{{ balance | currency(currency) }}</span>
+  </div>
+  {% elif balance == 0 %}
+  <div style="margin-top:4mm;padding:3mm 5mm;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:5px;text-align:center;">
+    <span style="font-size:9pt;font-weight:700;color:var(--success);"> مدفوع بالكامل / Paid in Full</span>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{#  Notes  #}
+{% if notes %}
+<div class="section">
+  <div class="section-title">ملاحظات / Notes</div>
+  <p style="font-size:8.5pt;color:var(--text-secondary);line-height:1.6;">{{ notes }}</p>
+</div>
+{% endif %}
+
+{#  QR  #}
+<div class="verification-block">
+  {% if qr_uri %}<img class="qr-img" src="{{ qr_uri }}" alt="QR"/>{% endif %}
+  <div class="verify-text">
+    <strong>للتحقق من الفاتورة / Invoice Verification</strong>
+    رقم التحقق / Code: <span class="verify-code">{{ verification_code }}</span>
+  </div>
+</div>
+
+{% endblock %}

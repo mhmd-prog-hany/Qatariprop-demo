@@ -1,0 +1,60 @@
+# 
+# docker-compose.test.yml — بيئة اختبار معزولة للـ Integration Tests
+#
+# الاستخدام:
+#   docker compose -f docker-compose.test.yml up -d
+#   pytest tests/integration tests/enterprise
+#   docker compose -f docker-compose.test.yml down -v
+#
+# أو باستخدام make:
+#   make test-integration-env   ← يرفع البيئة ويشغّل الـ tests ثم ينظّف
+# 
+
+services:
+
+  #  PostgreSQL (نسخة test منفصلة — لا تشارك بيانات الـ dev) 
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: qatariprop-postgres-test
+    environment:
+      POSTGRES_DB:       qatariprop_test
+      POSTGRES_USER:     qatariprop
+      POSTGRES_PASSWORD: test_password_local
+      # Enable RLS testing
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=ar_QA.UTF-8 --lc-ctype=ar_QA.UTF-8"
+    ports:
+      - "5433:5432"          # منفذ مختلف عن dev (5432) لتجنب التعارض
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+      - ./scripts/db:/docker-entrypoint-initdb.d:ro   # init scripts إن وُجدت
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qatariprop -d qatariprop_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - test-net
+
+  #  Redis (نسخة test — DB 1 للفصل عن dev) 
+  redis-test:
+    image: redis:7-alpine
+    container_name: qatariprop-redis-test
+    command: redis-server --save "" --appendonly no    # بدون persistence في tests
+    ports:
+      - "6380:6379"          # منفذ مختلف عن dev (6379)
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - test-net
+
+volumes:
+  postgres_test_data:
+    driver: local
+
+networks:
+  test-net:
+    driver: bridge

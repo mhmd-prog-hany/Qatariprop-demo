@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}لوحة المبيعات — {{ board.pipeline.name }}{% endblock %}
+{% block page_title %}{{ board.pipeline.name_ar or board.pipeline.name }}{% endblock %}
+
+{% block head %}
+<style>
+.kanban-wrapper { display:flex; gap:16px; overflow-x:auto; padding-bottom:16px; min-height:70vh; }
+.kanban-col {
+  min-width:260px; max-width:260px; background:var(--bg-card-2);
+  border:1px solid var(--border); border-radius:12px; display:flex; flex-direction:column;
+}
+.kanban-col-header {
+  padding:12px 14px; border-bottom:1px solid var(--border);
+  border-radius:12px 12px 0 0; font-weight:600; font-size:.85rem;
+}
+.kanban-col-body { flex:1; padding:10px; overflow-y:auto; min-height:100px; }
+.kanban-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:8px;
+  padding:12px; margin-bottom:8px; cursor:grab;
+  transition:box-shadow var(--t-sm), transform var(--t-sm);
+}
+.kanban-card:hover { box-shadow:0 4px 16px rgba(139,26,26,0.12); transform:translateY(-1px); }
+.kanban-card.dragging { opacity:.5; transform:rotate(2deg); }
+.kanban-drop-zone { min-height:60px; border:2px dashed transparent; border-radius:8px; transition:border-color .2s; }
+.kanban-drop-zone.drag-over { border-color:var(--brand); background:var(--brand-subtle); }
+.pipeline-tab { padding:6px 14px; border-radius:20px; font-size:.8rem; cursor:pointer; border:1px solid var(--border); }
+.pipeline-tab.active { background:var(--brand); color:#fff; border-color:var(--brand); }
+.stale-indicator { width:8px;height:8px;border-radius:50%;background:#f59e0b;display:inline-block; }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<div class="flex gap-2">
+  <!-- Pipeline switcher -->
+  {% for p in all_pipelines %}
+  <a href="/crm/pipelines/{{ p.id }}/board"
+     class="pipeline-tab {% if p.id == pipeline_id %}active{% endif %}">
+    {{ p.name_ar or p.name }}
+  </a>
+  {% endfor %}
+  <button onclick="document.getElementById('add-card-modal').style.display='flex'" class="btn btn-primary btn-sm">
+    + بطاقة جديدة
+  </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-content" style="padding:0; overflow:hidden;">
+
+  <!-- Pipeline summary strip -->
+  <div class="flex gap-6 px-6 py-3 border-b border-color bg-card text-sm">
+    {% set total_val = namespace(v=0) %}
+    {% set total_cards = namespace(c=0) %}
+    {% for stage in board.stages %}
+      {% set total_val.v = total_val.v + stage.total_value %}
+      {% set total_cards.c = total_cards.c + stage.card_count %}
+    {% endfor %}
+    <div><span class="text-muted">إجمالي الصفقات:</span> <strong>{{ total_cards.c }}</strong></div>
+    <div><span class="text-muted">إجمالي القيمة:</span> <strong class="text-brand font-mono">{{ '{:,.0f}'.format(total_val.v) }} ر.ق</strong></div>
+    <div><span class="text-muted">النوع:</span> <strong>{{ board.pipeline.type }}</strong></div>
+    <div class="mr-auto">
+      <a href="/crm/pipelines/{{ pipeline_id }}/velocity" class="text-xs text-brand"> تقرير السرعة</a>
+    </div>
+  </div>
+
+  <!-- Kanban Board -->
+  <div class="kanban-wrapper px-6 pt-4" id="kanban-board">
+    {% for stage in board.stages %}
+    <div class="kanban-col" data-stage-id="{{ stage.id }}">
+      <div class="kanban-col-header" style="border-top:3px solid {{ stage.color }};">
+        <div class="flex items-center justify-between">
+          <span>{{ stage.name_ar or stage.name }}</span>
+          <div class="flex items-center gap-2">
+            <span class="badge badge-neutral text-xs">{{ stage.card_count }}</span>
+            {% if stage.is_closed_won %}<span class="badge text-xs" style="background:#dcfce7;color:#166534;">فاز</span>{% endif %}
+            {% if stage.is_closed_lost %}<span class="badge text-xs" style="background:#fee2e2;color:#991b1b;">خسارة</span>{% endif %}
+          </div>
+        </div>
+        {% if stage.total_value > 0 %}
+        <div class="text-xs text-muted mt-1 font-mono">{{ '{:,.0f}'.format(stage.total_value) }} ر.ق</div>
+        {% endif %}
+      </div>
+
+      <div class="kanban-col-body kanban-drop-zone"
+           data-stage-id="{{ stage.id }}"
+           ondragover="event.preventDefault();this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="dropCard(event,{{ stage.id }})">
+
+        {% for card in stage.cards %}
+        <div class="kanban-card"
+             draggable="true"
+             data-card-id="{{ card.id }}"
+             ondragstart="dragCard(event,{{ card.id }})">
+          <div class="flex items-start justify-between mb-2">
+            <div class="font-medium text-sm leading-snug">{{ card.title }}</div>
+            {% if card.is_stale %}<span class="stale-indicator" title="بطاقة خاملة"></span>{% endif %}
+          </div>
+
+          {% if card.deal_value %}
+          <div class="font-mono text-xs text-brand font-bold mb-1">
+            {{ '{:,.0f}'.format(card.deal_value) }} ر.ق
+            <span class="text-muted font-normal">({{ card.probability_pct }}%)</span>
+          </div>
+          {% endif %}
+
+          <div class="flex items-center justify-between text-xs text-muted mt-2">
+            <span>{{ card.days_in_stage }}y يوم في المرحلة</span>
+            {% if card.expected_close_date %}
+            <span> {{ card.expected_close_date }}</span>
+            {% endif %}
+          </div>
+
+          {% if card.lead_id %}
+          <a href="/crm/leads/{{ card.lead_id }}" class="text-xs text-brand mt-1 block">عرض العميل ←</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if stage.card_count == 0 %}
+        <div class="text-center text-muted text-xs py-4">اسحب بطاقة هنا</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Add card modal -->
+<div id="add-card-modal" style="display:none;position:fixed;inset:0;background:var(--bg-overlay);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card p-6 w-full max-w-md">
+    <h3 class="font-semibold mb-4">إضافة بطاقة جديدة</h3>
+    <form method="post" action="/crm/pipelines/{{ pipeline_id }}/cards" class="space-y-3">
+      <div>
+        <label class="label-text">المرحلة *</label>
+        <select name="stage_id" class="input w-full">
+          {% for stage in board.stages %}
+          <option value="{{ stage.id }}">{{ stage.name_ar or stage.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="label-text">العنوان *</label>
+        <input name="title" class="input w-full" required placeholder="اسم العميل / الصفقة">
+      </div>
+      <div>
+        <label class="label-text">معرّف العميل المحتمل</label>
+        <input name="lead_id" type="number" class="input w-full" placeholder="ID اختياري" dir="ltr">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label-text">قيمة الصفقة (ر.ق)</label>
+          <input name="deal_value" type="number" class="input w-full" value="0" dir="ltr">
+        </div>
+        <div>
+          <label class="label-text">الاحتمالية %</label>
+          <input name="probability_pct" type="number" class="input w-full" value="20" min="0" max="100" dir="ltr">
+        </div>
+      </div>
+      <div>
+        <label class="label-text">تاريخ الإغلاق المتوقع</label>
+        <input name="expected_close_date" type="date" class="input w-full" dir="ltr">
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn btn-primary flex-1">إضافة</button>
+        <button type="button" onclick="document.getElementById('add-card-modal').style.display='none'" class="btn btn-ghost flex-1">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let draggedCardId = null;
+
+function dragCard(event, cardId) {
+  draggedCardId = cardId;
+  event.target.classList.add('dragging');
+  event.dataTransfer.effectAllowed = 'move';
+}
+
+function dropCard(event, toStageId) {
+  event.preventDefault();
+  event.currentTarget.classList.remove('drag-over');
+  if (!draggedCardId) return;
+
+  // Find position in target stage
+  const cards = event.currentTarget.querySelectorAll('.kanban-card');
+  const position = cards.length;
+
+  fetch(`/crm/cards/${draggedCardId}/move`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: `to_stage_id=${toStageId}&position=${position}`
+  }).then(r => r.json()).then(d => {
+    if (d.ok) window.location.reload();
+  });
+  draggedCardId = null;
+}
+
+document.querySelectorAll('.kanban-card').forEach(card => {
+  card.addEventListener('dragend', () => card.classList.remove('dragging'));
+});
+</script>
+{% endblock %}

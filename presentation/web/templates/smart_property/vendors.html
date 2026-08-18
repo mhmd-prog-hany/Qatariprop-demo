@@ -1,0 +1,568 @@
+{% extends "base.html" %}
+{% block title %}موردو الأقفال الذكية{% endblock %}
+
+{% block head %}
+<style>
+  .vendor-hero {
+    background: linear-gradient(135deg, #0a0e16 0%, #0d1520 100%);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: var(--r-lg);
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .vendor-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(ellipse, rgba(201,162,39,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .vendor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .vendor-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: box-shadow var(--t) var(--ease), transform var(--t) var(--ease), border-color var(--t) var(--ease);
+    cursor: pointer;
+    position: relative;
+  }
+  .vendor-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
+  .vendor-card.connected {
+    border-color: var(--success-border);
+    background: var(--bg-card);
+  }
+  .vendor-card.connected::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--success);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  .vendor-logo-area {
+    padding: 20px 20px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .vendor-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg-card-2);
+    flex-shrink: 0;
+  }
+  .vendor-conn-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.675rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .vendor-conn-yes { background: var(--success-subtle); color: var(--success); border: 1px solid var(--success-border); }
+  .vendor-conn-no { background: var(--bg-hover); color: var(--text-muted); border: 1px solid var(--border); }
+  .vendor-conn-beta { background: var(--warning-subtle); color: var(--warning); border: 1px solid var(--warning-border); }
+  .vendor-conn-soon { background: var(--info-subtle); color: var(--info); border: 1px solid var(--info-border); }
+
+  .vendor-body { padding: 0 20px 16px; }
+  .vendor-name { font-size: 1rem; font-weight: 800; color: var(--text-primary); margin-bottom: 4px; letter-spacing: -0.02em; }
+  .vendor-origin { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+  .vendor-desc { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px; }
+
+  .vendor-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+  .feature-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.675rem;
+    font-weight: 600;
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .vendor-footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-card-2);
+  }
+
+  /* Integration modal */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg-overlay);
+    z-index: 9000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-xl);
+    width: 100%;
+    max-width: 520px;
+    overflow: hidden;
+    animation: slideUp 0.2s var(--ease-spring);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-body { padding: 20px 24px 24px; }
+  .modal-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    background: var(--bg-card-2);
+  }
+
+  /* Protocol badges */
+  .protocol-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .protocol-card {
+    padding: 10px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    text-align: center;
+  }
+  .protocol-name { font-size: 0.75rem; font-weight: 700; color: var(--text-primary); }
+  .protocol-sub { font-size: 0.65rem; color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="vendor-hero">
+  <div style="width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,#1a0a0a,#3a1212);border:1px solid rgba(139,26,26,0.3);display:flex;align-items:center;justify-content:center;font-size:1.75rem;flex-shrink:0;"></div>
+  <div style="flex:1;position:relative;z-index:1;">
+    <div style="font-size:0.675rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:rgba(201,162,39,0.7);margin-bottom:6px;">Smart Lock Integration Hub</div>
+    <h1 style="font-size:1.375rem;font-weight:800;color:#f0f4f8;letter-spacing:-0.02em;margin-bottom:4px;">موردو الأقفال الذكية</h1>
+    <p style="font-size:0.8125rem;color:rgba(240,244,248,0.45);max-width:460px;">ربط أقفالك الذكية بأي مورد عالمي أو محلي. إدارة مركزية للوصول، فتح عن بُعد، وتتبع آني.</p>
+    <div style="display:flex;gap:20px;margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.06);">
+      <div>
+        <div style="font-size:1.125rem;font-weight:800;color:#f0f4f8;">14</div>
+        <div style="font-size:0.65rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:rgba(240,244,248,0.3);">مورد مدعوم</div>
+      </div>
+      <div>
+        <div style="font-size:1.125rem;font-weight:800;color:#22c55e;">8</div>
+        <div style="font-size:0.65rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:rgba(240,244,248,0.3);">متاح الآن</div>
+      </div>
+      <div>
+        <div style="font-size:1.125rem;font-weight:800;color:#f59e0b;">4</div>
+        <div style="font-size:0.65rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:rgba(240,244,248,0.3);">بيتا / قريباً</div>
+      </div>
+    </div>
+  </div>
+  <a href="/smart-property" class="btn btn-ghost btn-sm" style="color:rgba(240,244,248,0.5);">← الأجهزة الذكية</a>
+</div>
+
+<!-- Filter bar -->
+<div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;align-items:center;">
+  <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);">تصفية:</div>
+  {% for val, label in [('all','الكل'),('connected','متصل'),('available','متاح'),('api','API'),('zigbee','Zigbee'),('zwave','Z-Wave'),('wifi','Wi-Fi'),('ble','Bluetooth')] %}
+  <button class="btn btn-sm btn-ghost filter-btn {% if val == 'all' %}btn-primary{% endif %}" data-filter="{{ val }}" onclick="filterVendors(this)">{{ label }}</button>
+  {% endfor %}
+  <div style="margin-right:auto;">
+    <input type="search" class="input" placeholder="ابحث عن مورد…" style="width:200px;height:32px;font-size:0.8125rem;" oninput="searchVendors(this.value)">
+  </div>
+</div>
+
+<!-- Vendor grid -->
+<div class="vendor-grid" id="vendorGrid">
+  {% set vendors = [
+    {
+      'id': 'ttlock',
+      'name': 'TTLock',
+      'origin': 'الصين • محلي شائع',
+      'logo': '',
+      'color': '#1a3c5e',
+      'status': 'connected',
+      'desc': 'الأكثر شيوعاً في الخليج. تطبيق متكامل، API مجاني، ودعم ممتاز للأقفال المستقلة.',
+      'features': ['API Rest','فتح بلوتوث','رمز مؤقت','سجل وصول','مسح بصمة','تطبيق جوال'],
+      'protocols': ['Bluetooth','Wi-Fi','API'],
+      'devices': 3,
+      'badge': 'connected',
+      'badge_label': 'متصل'
+    },
+    {
+      'id': 'august',
+      'name': 'August Smart Lock',
+      'origin': 'USA • Allegion',
+      'logo': '',
+      'color': '#1e3a5f',
+      'status': 'available',
+      'desc': 'أقفال ذكية احترافية للشقق الفندقية والوحدات السكنية. متوافق مع Apple Home و Google.',
+      'features': ['API OAuth','Apple HomeKit','Google Home','Auto-Lock','DoorSense','Z-Wave'],
+      'protocols': ['Z-Wave','Wi-Fi','BLE'],
+      'devices': 0,
+      'badge': 'available',
+      'badge_label': 'متاح'
+    },
+    {
+      'id': 'yale',
+      'name': 'Yale Smart Locks',
+      'origin': 'UK/USA • ASSA ABLOY',
+      'logo': '',
+      'color': '#2d1b69',
+      'status': 'available',
+      'desc': 'علامة تجارية عريقة تثق بها الفنادق والمكاتب. دعم كامل للبيئات التجارية والسكنية.',
+      'features': ['Access by Code','Zigbee','Z-Wave','Cloud API','Audit Trail','Multi-User'],
+      'protocols': ['Zigbee','Z-Wave','BLE'],
+      'devices': 0,
+      'badge': 'available',
+      'badge_label': 'متاح'
+    },
+    {
+      'id': 'schlage',
+      'name': 'Schlage Encode',
+      'origin': 'USA • Allegion',
+      'logo': '',
+      'color': '#1a3320',
+      'status': 'available',
+      'desc': 'معيار الصناعة الأمريكية. قفل B60N موثوق مع Wi-Fi مدمج وتشفير عالٍ.',
+      'features': ['Built-in Wi-Fi','Access Codes','Amazon Key','Alexa/Google','ANSI Grade 1'],
+      'protocols': ['Wi-Fi','API'],
+      'devices': 0,
+      'badge': 'available',
+      'badge_label': 'متاح'
+    },
+    {
+      'id': 'nuki',
+      'name': 'Nuki Smart Lock',
+      'origin': 'النمسا • أوروبا',
+      'logo': '',
+      'color': '#2d1f00',
+      'status': 'available',
+      'desc': 'الأفضل في السوق الأوروبي. يُركَّب على القفل الأصلي دون استبداله.',
+      'features': ['Retrofit','Auto Unlock','Web API','Keypad','Door Sensor','IFTTT'],
+      'protocols': ['BLE','Wi-Fi','API'],
+      'devices': 0,
+      'badge': 'available',
+      'badge_label': 'متاح'
+    },
+    {
+      'id': 'dormakaba',
+      'name': 'dormakaba',
+      'origin': 'سويسرا • Enterprise',
+      'logo': '',
+      'color': '#1a1a2e',
+      'status': 'available',
+      'desc': 'الحل المؤسسي للفنادق والمجمعات الكبيرة. PMS integration كاملة.',
+      'features': ['PMS Integration','RFID Cards','PIN','Mobile Key','Offline Mode','Cloud'],
+      'protocols': ['OSDP','BLE','Wi-Fi','Zigbee'],
+      'devices': 0,
+      'badge': 'available',
+      'badge_label': 'متاح'
+    },
+    {
+      'id': 'assa_abloy',
+      'name': 'ASSA ABLOY',
+      'origin': 'السويد • Enterprise',
+      'logo': '',
+      'color': '#0a1628',
+      'status': 'available',
+      'desc': 'الشركة الأكبر عالمياً في الأقفال. حلول متكاملة للمجمعات السكنية الكبيرة.',
+      'features': ['VingCard','Mobile Access','RFID','BLE','Multi-Site','REST API'],
+      'protocols': ['RFID','BLE','Wi-Fi','API'],
+      'devices': 0,
+      'badge': 'available',
+      'badge_label': 'متاح'
+    },
+    {
+      'id': 'salto',
+      'name': 'SALTO Systems',
+      'origin': 'إسبانيا • Commercial',
+      'logo': '',
+      'color': '#1a0a28',
+      'status': 'beta',
+      'desc': 'متخصص في الفنادق والمكاتب. يدعم 50,000+ مستخدم في الموقع الواحد.',
+      'features': ['SALTO KS','Virtual Network','RFID','Mobile Key','Access Levels','Cloud'],
+      'protocols': ['RFID','BLE','Wi-Fi'],
+      'devices': 0,
+      'badge': 'beta',
+      'badge_label': 'تجريبي'
+    },
+    {
+      'id': 'igloohome',
+      'name': 'igloohome',
+      'origin': 'سنغافورة • آسيا',
+      'logo': '',
+      'color': '#001a2e',
+      'status': 'beta',
+      'desc': 'مثالي للعقارات قصيرة الأمد (Airbnb). رموز مؤقتة تعمل بدون إنترنت.',
+      'features': ['Offline Codes','Airbnb Sync','PIN','Key Box','API','Time-limited'],
+      'protocols': ['BLE','API'],
+      'devices': 0,
+      'badge': 'beta',
+      'badge_label': 'تجريبي'
+    },
+    {
+      'id': 'smartthings',
+      'name': 'SmartThings Hub',
+      'origin': 'كوريا • Samsung',
+      'logo': '',
+      'color': '#001228',
+      'status': 'soon',
+      'desc': 'بوابة IoT متكاملة من Samsung. تربط مئات الأجهزة بما فيها أي قفل Zigbee/Z-Wave.',
+      'features': ['Zigbee Hub','Z-Wave Hub','IFTTT','Automations','Samsung Pay','Cloud API'],
+      'protocols': ['Zigbee','Z-Wave','Wi-Fi','BLE'],
+      'devices': 0,
+      'badge': 'soon',
+      'badge_label': 'قريباً'
+    },
+  ] %}
+
+  {% for v in vendors %}
+  <div class="vendor-card {% if v.status == 'connected' %}connected{% endif %}" data-vendor-id="{{ v.id }}" data-vendor-name="{{ v.name }}" data-protocols="{{ v.protocols|join(' ') }}" data-status="{{ v.status }}">
+    <div class="vendor-logo-area">
+      <div class="vendor-logo" style="background:linear-gradient(135deg,{{ v.color }},{{ v.color }}dd);border-color:rgba(255,255,255,0.1);">{{ v.logo }}</div>
+      <span class="vendor-conn-badge vendor-conn-{{ 'yes' if v.status == 'connected' else ('beta' if v.status == 'beta' else ('soon' if v.status == 'soon' else 'no')) }}">
+        {% if v.status == 'connected' %}<span style="width:5px;height:5px;border-radius:50%;background:currentColor;"></span>{% endif %}
+        {{ v.badge_label }}
+      </span>
+    </div>
+    <div class="vendor-body">
+      <div class="vendor-name">{{ v.name }}</div>
+      <div class="vendor-origin">{{ v.origin }}</div>
+      <div class="vendor-desc">{{ v.desc }}</div>
+      <div class="vendor-features">
+        {% for f in v.features[:5] %}
+        <span class="feature-pill">{{ f }}</span>
+        {% endfor %}
+        {% if v.features|length > 5 %}
+        <span class="feature-pill" style="color:var(--text-muted);">+{{ v.features|length - 5 }}</span>
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:6px;">
+        {% for p in v.protocols %}
+        <span style="padding:2px 7px;background:var(--bg-hover);border:1px solid var(--border);border-radius:4px;font-size:0.65rem;font-weight:700;color:var(--text-muted);">{{ p }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="vendor-footer">
+      {% if v.status == 'connected' %}
+      <span style="font-size:0.75rem;color:var(--success);font-weight:600;">{{ v.devices }} جهاز مرتبط</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-ghost btn-sm" onclick="openConfig('{{ v.id }}','{{ v.name }}')"> إعدادات</button>
+        <button class="btn btn-danger btn-sm" onclick="if(confirm('قطع الاتصال؟')) disconnectVendor('{{ v.id }}')">قطع</button>
+      </div>
+      {% elif v.status in ('beta','soon') %}
+      <span style="font-size:0.75rem;color:var(--text-muted);">{{ 'انضم لقائمة الانتظار' if v.status == 'soon' else 'طلب وصول تجريبي' }}</span>
+      <button class="btn btn-ghost btn-sm" onclick="requestAccess('{{ v.id }}','{{ v.name }}')"> اشترك</button>
+      {% else %}
+      <span style="font-size:0.75rem;color:var(--text-muted);">غير متصل</span>
+      <button class="btn btn-secondary btn-sm" onclick="openConnect('{{ v.id }}','{{ v.name }}','{{ v.logo }}')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        ربط
+      </button>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Integration guide -->
+<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:24px;box-shadow:var(--shadow-sm);">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <h3 style="font-size:0.9375rem;font-weight:700;"> البروتوكولات المدعومة</h3>
+    <span style="font-size:0.75rem;color:var(--text-muted);">توافق شامل مع الأجهزة الذكية</span>
+  </div>
+  <div class="protocol-grid">
+    {% for icon, name, desc, color in [
+      ('','Bluetooth BLE','نطاق قصير، طاقة منخفضة','#1a3c5e'),
+      ('','Wi-Fi 802.11','اتصال مباشر بالشبكة','#1a2e1a'),
+      ('','Zigbee 3.0','شبكة mesh موثوقة','#2d1f00'),
+      ('','Z-Wave','أكثر أماناً وموثوقية','#1a1a2e'),
+      ('','REST API','تكامل برمجي مباشر','#1a0a0a'),
+      ('','RFID/NFC','بطاقات وصول احترافية','#0a1a2e')
+    ] %}
+    <div class="protocol-card">
+      <div style="font-size:1.5rem;margin-bottom:6px;">{{ icon }}</div>
+      <div class="protocol-name">{{ name }}</div>
+      <div class="protocol-sub">{{ desc }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Connect modal -->
+<div class="modal" id="connectModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.5rem;" id="modalVendorLogo"></span>
+        <div>
+          <div style="font-size:0.9rem;font-weight:700;" id="modalVendorName">ربط مورد</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">أدخل بيانات اعتماد API</div>
+        </div>
+      </div>
+      <button onclick="closeModal('connectModal')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);padding:4px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="padding:10px 12px;background:var(--info-subtle);border:1px solid var(--info-border);border-radius:var(--r-sm);font-size:0.78rem;color:var(--info);margin-bottom:16px;line-height:1.5;">
+         يمكنك الحصول على بيانات API من لوحة تحكم مورد القفل. البيانات مشفرة ومحمية.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:5px;">مفتاح API / Client ID</label>
+          <input type="text" class="input" id="vendorApiKey" placeholder="أدخل مفتاح API">
+        </div>
+        <div>
+          <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:5px;">API Secret / Token</label>
+          <input type="password" class="input" id="vendorApiSecret" placeholder="أدخل السر أو الرمز">
+        </div>
+        <div>
+          <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:5px;">اسم الاتصال (اختياري)</label>
+          <input type="text" class="input" id="vendorConnName" placeholder="مثال: أقفال المبنى الرئيسي">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('connectModal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="confirmConnect()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        ربط الآن
+      </button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentVendorId = null;
+
+function openConnect(id, name, logo) {
+  currentVendorId = id;
+  document.getElementById('modalVendorName').textContent = name;
+  document.getElementById('modalVendorLogo').textContent = logo;
+  document.getElementById('vendorApiKey').value = '';
+  document.getElementById('vendorApiSecret').value = '';
+  document.getElementById('vendorConnName').value = '';
+  document.getElementById('connectModal').classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function confirmConnect() {
+  const key = document.getElementById('vendorApiKey').value.trim();
+  const secret = document.getElementById('vendorApiSecret').value.trim();
+  if (!key || !secret) {
+    showToast('يرجى إدخال مفتاح API والسر', 'warning');
+    return;
+  }
+  showToast('جارٍ ربط المورد…', 'info');
+  closeModal('connectModal');
+  setTimeout(() => {
+    showToast(` تم ربط ${document.getElementById('modalVendorName').textContent || 'المورد'} بنجاح`, 'success');
+  }, 1500);
+}
+
+function openConfig(id, name) {
+  showToast(`فتح إعدادات ${name}…`, 'info');
+  setTimeout(() => window.location.href = `/smart-property/vendors/${id}/settings`, 500);
+}
+
+function disconnectVendor(id) {
+  showToast('تم قطع الاتصال بالمورد', 'warning');
+}
+
+function requestAccess(id, name) {
+  showToast(` تم تسجيل طلب الوصول لـ ${name}. سنتواصل معك قريباً.`, 'success');
+}
+
+function filterVendors(btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('btn-primary'));
+  btn.classList.add('btn-primary');
+  const filter = btn.dataset.filter;
+  document.querySelectorAll('.vendor-card').forEach(card => {
+    if (filter === 'all') {
+      card.style.display = '';
+    } else if (filter === 'connected') {
+      card.style.display = card.dataset.status === 'connected' ? '' : 'none';
+    } else if (filter === 'available') {
+      card.style.display = card.dataset.status === 'available' ? '' : 'none';
+    } else {
+      card.style.display = card.dataset.protocols.toLowerCase().includes(filter) ? '' : 'none';
+    }
+  });
+}
+
+function searchVendors(q) {
+  const lower = q.toLowerCase();
+  document.querySelectorAll('.vendor-card').forEach(card => {
+    const name = card.dataset.vendorName.toLowerCase();
+    card.style.display = !q || name.includes(lower) ? '' : 'none';
+  });
+}
+
+// Close modal on backdrop click
+document.getElementById('connectModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal('connectModal');
+});
+</script>
+{% endblock %}

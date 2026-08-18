@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}تصدير العقود — QatariProp{% endblock %}
+
+{% block page_title %}تصدير العقود (PDF رسمي){% endblock %}
+
+{% block content %}
+<div style="max-width:900px;margin:0 auto;">
+
+  <!-- Info Banner -->
+  <div style="background:var(--info-subtle);border:1px solid var(--info-border);border-radius:var(--r-lg);padding:16px 20px;margin-bottom:24px;display:flex;gap:14px;align-items:flex-start;">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <div>
+      <div style="font-weight:700;color:var(--info);font-size:0.875rem;margin-bottom:4px;">كيفية توثيق العقد رسميًا</div>
+      <div style="font-size:0.8125rem;color:var(--text-secondary);line-height:1.6;">
+        لا يوجد API حكومي قطري مباشر لتوثيق عقود الإيجار إلكترونيًا حاليًا.
+        بدلًا من ذلك: <strong>نزّل PDF العقد</strong> من هنا، ثم قدّمه بنفسك
+        إلى <strong>مكتب صك (SAK)</strong> أو الجهة المختصة في وزارة البلدية للتوثيق.
+      </div>
+    </div>
+  </div>
+
+  <!-- Contracts Table -->
+  <div class="card">
+    <div class="section-header" style="padding:16px 20px;">
+      <div class="section-title">عقودي</div>
+      <span class="badge" style="background:var(--bg-hover);color:var(--text-secondary);border:1px solid var(--border);">{{ total }} عقد</span>
+    </div>
+
+    {% if contracts %}
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>رقم العقد</th>
+            <th>المستأجر</th>
+            <th>العقار</th>
+            <th>تاريخ الانتهاء</th>
+            <th>الحالة</th>
+            <th>تصدير PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in contracts %}
+          <tr>
+            <td><span style="font-family:monospace;font-weight:600;color:var(--text-primary);">#{{ c.contract_number or c.id }}</span></td>
+            <td>{{ c.tenant.full_name if c.tenant else '—' }}</td>
+            <td>{{ c.property.name if c.property else '—' }}</td>
+            <td>{{ c.end_date.strftime('%Y/%m/%d') if c.end_date else '—' }}</td>
+            <td>
+              <span class="badge badge-{{ c.status or 'active' }}">
+                <span class="badge-dot"></span>
+                {{ {'active':'نشط','expired':'منتهي','terminated':'مُنهى'}.get(c.status, c.status) }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:8px;">
+                <a href="/contract-export/{{ c.id }}" class="btn btn-ghost btn-sm">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  معاينة
+                </a>
+                <a href="/pdf/contract/{{ c.id }}?download=true" class="btn btn-primary btn-sm">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  تنزيل PDF
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if total_pages > 1 %}
+    <div style="padding:16px 20px;display:flex;gap:8px;justify-content:center;border-top:1px solid var(--border);">
+      {% for p in range(1, total_pages + 1) %}
+      <a href="?page={{ p }}" class="btn btn-sm {% if p == page %}btn-primary{% else %}btn-ghost{% endif %}">{{ p }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      </div>
+      <div style="font-weight:600;color:var(--text-primary);margin-bottom:6px;">لا توجد عقود</div>
+      <div style="font-size:0.8125rem;color:var(--text-muted);">لم يتم إضافة أي عقود إيجار بعد.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

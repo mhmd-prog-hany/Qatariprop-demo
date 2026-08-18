@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}إعدادات الذكاء الاصطناعي{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> إعدادات منصة الذكاء الاصطناعي</h1>
+    <p class="page-subtitle">تكوين مزود الذكاء الاصطناعي وإعدادات النموذج</p>
+  </div>
+  <a href="/ai-platform" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+<div class="card" style="max-width:700px;">
+  <form method="post" action="/ai-platform/settings">
+    <div class="form-group">
+      <label class="form-label">مزود الذكاء الاصطناعي</label>
+      <select name="provider" class="form-control" id="providerSelect" onchange="toggleAzure(this.value)">
+        <option value="openai" {% if config.provider == 'openai' %}selected{% endif %}>OpenAI</option>
+        <option value="azure" {% if config.provider == 'azure' %}selected{% endif %}>Azure OpenAI</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">اسم النموذج</label>
+      <select name="model_name" class="form-control">
+        {% for m in ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-3.5-turbo'] %}
+        <option value="{{ m }}" {% if config.model_name == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+      <div class="form-hint">gpt-4o موصى به لأفضل جودة تحليل عقاري</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">مفتاح API</label>
+      <input type="password" name="api_key" class="form-control"
+             value="{% if config.api_key_encrypted %}••••••••{% endif %}"
+             placeholder="sk-...">
+      <div class="form-hint">يُحفظ بشكل آمن. اتركه فارغاً للاحتفاظ بالمفتاح الحالي.</div>
+    </div>
+
+    <div id="azureFields" style="display:{% if config.provider == 'azure' %}block{% else %}none{% endif %};">
+      <div class="form-group">
+        <label class="form-label">رابط Azure Endpoint</label>
+        <input type="text" name="endpoint_url" class="form-control"
+               value="{{ config.endpoint_url or '' }}"
+               placeholder="https://your-resource.openai.azure.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">اسم Azure Deployment</label>
+        <input type="text" name="azure_deployment" class="form-control"
+               value="{{ config.azure_deployment or '' }}"
+               placeholder="gpt-4o-deployment">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">الحد الأقصى للرموز (Max Tokens)</label>
+      <input type="number" name="max_tokens" class="form-control"
+             value="{{ config.max_tokens }}" min="256" max="16384">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">ميزانية الرموز الشهرية</label>
+      <input type="number" name="monthly_token_budget" class="form-control"
+             value="{{ config.monthly_token_budget }}" min="10000">
+      <div class="form-hint">{{ config.tokens_used_this_month|default(0) }} رمز مستخدم هذا الشهر</div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:20px;">
+      <button type="submit" class="btn btn-primary"> حفظ الإعدادات</button>
+      <a href="/ai-platform" class="btn btn-ghost">إلغاء</a>
+    </div>
+  </form>
+</div>
+
+<script>
+function toggleAzure(val) {
+  document.getElementById('azureFields').style.display = val === 'azure' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

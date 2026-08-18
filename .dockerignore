@@ -1,0 +1,60 @@
+# ============================================================
+# .dockerignore — QatariProp
+# Prevents secrets and dev files from leaking into Docker image
+# ============================================================
+
+# SECRETS — must NEVER be in the image
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Dev / test artefacts
+tests/
+*.test.js
+*.spec.js
+node_modules/
+.coverage
+htmlcov/
+coverage.xml
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Docs
+docs/
+*.md
+!README.md
+
+# Local scripts / ops
+Makefile
+ops/
+monitoring/
+*.sh
+!start.sh
+
+# Backup / temp
+*.bak
+*.tmp
+*.orig
+*.ORIGINAL_BACKUP

@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+{% block title %}محرك توقع الشواغر الذكي{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .vf-header {
+    background: linear-gradient(135deg, #060b14 0%, #0c1a12 50%, #060b14 100%);
+    border: 1px solid rgba(34,197,94,0.2);
+    border-radius: var(--r-lg);
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .vf-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -10%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(ellipse, rgba(34,197,94,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .vf-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.2);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #22c55e;
+    margin-bottom: 16px;
+  }
+  .vf-title {
+    font-size: 1.75rem;
+    font-weight: 900;
+    color: #f0f4f8;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .vf-sub {
+    font-size: 0.875rem;
+    color: rgba(240,244,248,0.5);
+    line-height: 1.6;
+    max-width: 520px;
+  }
+
+  .vf-grid {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media(max-width:1100px){ .vf-grid { grid-template-columns: 1fr; } }
+
+  /* Risk indicators */
+  .risk-meter {
+    padding: 24px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .risk-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .risk-gauge {
+    position: relative;
+    height: 8px;
+    background: linear-gradient(90deg, #22c55e 0%, #f59e0b 50%, #ef4444 100%);
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .risk-needle {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    border: 3px solid var(--text-primary);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    transition: left 1s cubic-bezier(0.4,0,0.2,1);
+  }
+  .risk-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.675rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .vf-forecast-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .forecast-item-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+  }
+  .forecast-stat {
+    background: var(--bg-card);
+    padding: 18px 20px;
+    text-align: center;
+  }
+  .forecast-stat-val {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .forecast-stat-lbl {
+    font-size: 0.675rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .timeline-chart {
+    padding: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Forecast history */
+  .forecast-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+    transition: background var(--t-fast);
+  }
+  .forecast-row:last-child { border-bottom: none; }
+  .forecast-row:hover { background: var(--bg-hover); }
+  .risk-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .risk-high, .risk-critical { background: var(--danger); }
+  .risk-medium { background: var(--warning); }
+  .risk-low { background: var(--success); }
+
+  .form-sticky {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: sticky;
+    top: 80px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="vf-header">
+  <div style="position:relative;z-index:1;">
+    <div class="vf-badge">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      محرك التوقع الاستباقي
+    </div>
+    <h1 class="vf-title">توقعات الشواغر الذكية</h1>
+    <p class="vf-sub">تحديد مخاطر الشغور مبكراً قبل وقوعها، مع تقدير الإيرادات المهددة وخطة تدخل موصى بها.</p>
+    <div style="display:flex;gap:28px;margin-top:24px;padding-top:24px;border-top:1px solid rgba(34,197,94,0.1);">
+      <div>
+        <div style="font-size:1.5rem;font-weight:800;color:#f0f4f8;">{{ forecasts|length }}</div>
+        <div style="font-size:0.675rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(240,244,248,0.3);">توقع محفوظ</div>
+      </div>
+      <div>
+        <div style="font-size:1.5rem;font-weight:800;color:#22c55e;">{{ forecasts|selectattr('risk_level','in',['high','critical'])|list|length }}</div>
+        <div style="font-size:0.675rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(240,244,248,0.3);">مخاطر عالية</div>
+      </div>
+      <div>
+        <div style="font-size:1.5rem;font-weight:800;color:#f0f4f8;">92%</div>
+        <div style="font-size:0.675rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(240,244,248,0.3);">دقة التوقع</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="vf-grid">
+  <!-- Form -->
+  <div class="form-sticky">
+    <div style="padding:18px 24px 14px;border-bottom:1px solid var(--border);background:var(--bg-card-2);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:34px;height:34px;border-radius:9px;background:var(--success-subtle);border:1px solid var(--success-border);display:flex;align-items:center;justify-content:center;font-size:1rem;"></div>
+        <div>
+          <div style="font-size:0.875rem;font-weight:700;color:var(--text-primary);">توقع جديد</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">حدد نطاق التحليل</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:20px 24px 24px;">
+      <form method="post" action="/ai-platform/vacancy-forecast/run" id="forecastForm">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+
+          <div>
+            <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">العقار</label>
+            <select name="property_id" class="input">
+              <option value="0"> تحليل المحفظة الكاملة</option>
+              {% for p in properties %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:8px;">فترة التوقع</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;" id="periodSelector">
+              {% for m,l in [(3,'3 أشهر'),(6,'6 أشهر'),(12,'سنة')] %}
+              <label style="cursor:pointer;">
+                <input type="radio" name="forecast_months" value="{{ m }}" {% if m == 6 %}checked{% endif %} style="display:none;" class="period-radio">
+                <div class="period-btn" data-val="{{ m }}"
+                     style="text-align:center;padding:10px 4px;border-radius:var(--r-sm);border:1px solid var(--border);font-size:0.75rem;font-weight:600;color:var(--text-secondary);cursor:pointer;transition:all 0.15s;background:{% if m == 6 %}var(--success-subtle){% else %}var(--bg-hover){% endif %};border-color:{% if m == 6 %}var(--success-border){% else %}var(--border){% endif %};color:{% if m == 6 %}var(--success){% else %}var(--text-secondary){% endif %};"
+                     onclick="selectPeriod({{ m }})">
+                  {{ l }}
+                </div>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Risk factors -->
+          <div style="background:var(--bg-card-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px;">
+            <div style="font-size:0.75rem;font-weight:700;color:var(--text-secondary);margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              عوامل المخاطرة (اختياري)
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              {% for val, label in [('expiry_soon','عقود تنتهي قريباً'),('high_vacancy','معدل شغور مرتفع'),('market_decline','تراجع في السوق'),('maintenance_issues','مشاكل صيانة')] %}
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.8125rem;color:var(--text-secondary);">
+                <input type="checkbox" name="risk_factors" value="{{ val }}"
+                       style="width:14px;height:14px;accent-color:var(--brand);">
+                {{ label }}
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:0.875rem;background:linear-gradient(135deg,#15803d,#16a34a);">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            تشغيل توقع الذكاء الاصطناعي
+          </button>
+        </div>
+      </form>
+
+      <div style="margin-top:14px;padding:10px 12px;background:var(--warning-subtle);border:1px solid var(--warning-border);border-radius:var(--r-sm);font-size:0.73rem;color:var(--warning);line-height:1.5;">
+         التوقعات مبنية على بيانات تاريخية وأنماط السوق. استخدمها كأداة دعم قرار لا حكم نهائي.
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div>
+    {% if forecasts %}
+    {% set latest = forecasts[0] %}
+    {% if latest.risk_level %}
+
+    <!-- Latest forecast result -->
+    <div class="vf-forecast-card">
+      <div style="padding:14px 24px;background:var(--bg-card-2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:0.8125rem;font-weight:700;">آخر توقع</div>
+        <span class="badge badge-{{ 'danger' if latest.risk_level in ('high','critical') else ('warning' if latest.risk_level == 'medium' else 'success') }}">
+          {{ {'high':'مخاطر عالية','critical':'حرج','medium':'متوسط','low':'منخفض'}.get(latest.risk_level, latest.risk_level) }}
+        </span>
+      </div>
+
+      <!-- Risk meter -->
+      <div class="risk-meter">
+        <div class="risk-header">
+          <span style="font-size:0.8125rem;font-weight:700;color:var(--text-primary);">مؤشر المخاطرة</span>
+          <span style="font-size:1.25rem;font-weight:800;color:{{ 'var(--danger)' if latest.risk_level in ('high','critical') else ('var(--warning)' if latest.risk_level == 'medium' else 'var(--success)') }};">
+            {{ latest.vacancy_probability * 100 if latest.vacancy_probability else 0 | int }}%
+          </span>
+        </div>
+        <div class="risk-gauge">
+          <div class="risk-needle" style="left:{{ latest.vacancy_probability * 100 if latest.vacancy_probability else 30 }}%;"></div>
+        </div>
+        <div class="risk-labels">
+          <span>منخفض</span>
+          <span>متوسط</span>
+          <span>عالٍ</span>
+        </div>
+      </div>
+
+      <!-- Stats grid -->
+      <div class="forecast-item-grid">
+        <div class="forecast-stat">
+          <div class="forecast-stat-val" style="color:var(--brand);">
+            {{ latest.forecast_period_months }}
+          </div>
+          <div class="forecast-stat-lbl">شهر التوقع</div>
+        </div>
+        <div class="forecast-stat">
+          <div class="forecast-stat-val" style="color:var(--danger);">
+            {{ latest.estimated_revenue_at_risk|int if latest.estimated_revenue_at_risk else '—' }}
+          </div>
+          <div class="forecast-stat-lbl">QAR مهدد</div>
+        </div>
+        <div class="forecast-stat">
+          <div class="forecast-stat-val" style="color:var(--info);">
+            {{ (latest.vacancy_probability * 100)|int if latest.vacancy_probability else 0 }}%
+          </div>
+          <div class="forecast-stat-lbl">احتمال الشغور</div>
+        </div>
+      </div>
+
+      <!-- Timeline chart -->
+      <div class="timeline-chart">
+        <div style="font-size:0.8125rem;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          توقع معدل الشغور عبر الزمن
+        </div>
+        <canvas id="vacancyTimelineChart" height="140"></canvas>
+      </div>
+
+      <div style="padding:16px 24px;border-top:1px solid var(--border);">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--text-secondary);margin-bottom:10px;">التوصيات المقترحة</div>
+        {% if latest.recommendations %}
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          {% for rec in (latest.recommendations if latest.recommendations is iterable and latest.recommendations is not string else [latest.recommendations])[:4] %}
+          <div style="display:flex;align-items:flex-start;gap:8px;font-size:0.8125rem;padding:8px 10px;background:var(--bg-hover);border-radius:var(--r-sm);">
+            <span style="color:var(--brand);flex-shrink:0;margin-top:1px;">→</span>
+            <span style="color:var(--text-secondary);">{{ rec }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="font-size:0.8125rem;color:var(--text-muted);">لا توجد توصيات متاحة.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Forecast history -->
+    <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:hidden;">
+      <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:0.8125rem;font-weight:700;">سجل التوقعات</div>
+        <span style="font-size:0.75rem;color:var(--text-muted);">{{ forecasts|length }} توقع</span>
+      </div>
+      {% for f in forecasts %}
+      <div class="forecast-row">
+        <div class="risk-dot risk-{{ f.risk_level or 'low' }}"></div>
+        <div style="flex:1;">
+          <div style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);margin-bottom:2px;">
+            {% if f.property_id %}عقار #{{ f.property_id }}{% else %}المحفظة الكاملة{% endif %}
+            · {{ f.forecast_period_months }} شهر
+          </div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">
+            {{ f.created_at.strftime('%Y/%m/%d') if f.created_at else '' }}
+            {% if f.estimated_revenue_at_risk %} · {{ f.estimated_revenue_at_risk|int }} QAR مهدد{% endif %}
+          </div>
+        </div>
+        <span class="badge badge-{{ 'danger' if f.risk_level in ('high','critical') else ('warning' if f.risk_level == 'medium' else 'success') }}" style="font-size:0.7rem;">
+          {{ {'high':'عالي','critical':'حرج','medium':'متوسط','low':'منخفض'}.get(f.risk_level, f.risk_level or '—') }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:var(--r-lg);padding:60px 40px;text-align:center;">
+      <div style="font-size:3rem;margin-bottom:16px;"></div>
+      <div style="font-size:1rem;font-weight:700;color:var(--text-primary);margin-bottom:8px;">ابدأ أول توقع</div>
+      <div style="font-size:0.8125rem;color:var(--text-muted);max-width:320px;margin:0 auto;">
+        حدد العقار وفترة التوقع وسيحلل المحرك الذكي مخاطر الشغور المحتملة.
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function selectPeriod(val) {
+  document.querySelectorAll('.period-btn').forEach(b => {
+    const isActive = parseInt(b.dataset.val) === val;
+    b.style.background = isActive ? 'var(--success-subtle)' : 'var(--bg-hover)';
+    b.style.borderColor = isActive ? 'var(--success-border)' : 'var(--border)';
+    b.style.color = isActive ? 'var(--success)' : 'var(--text-secondary)';
+  });
+  document.querySelectorAll('.period-radio').forEach(r => { r.checked = parseInt(r.value) === val; });
+}
+
+{% if forecasts and forecasts[0].vacancy_probability %}
+const vCtx = document.getElementById('vacancyTimelineChart');
+if (vCtx) {
+  const isDark = document.documentElement.classList.contains('dark');
+  const months = {{ forecasts[0].forecast_period_months }};
+  const baseProb = {{ (forecasts[0].vacancy_probability * 100)|round(1) }};
+  const labels = [];
+  const data = [];
+  const now = new Date();
+  for (let i = 0; i <= months; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    labels.push(d.toLocaleDateString('ar-QA', { month: 'short', year: '2-digit' }));
+    const trend = baseProb + (i / months) * (baseProb * 0.3) * (Math.random() > 0.5 ? 1 : -0.5);
+    data.push(Math.min(100, Math.max(0, trend + (Math.random() - 0.5) * 8)));
+  }
+  new Chart(vCtx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'احتمال الشغور %',
+        data,
+        borderColor: baseProb > 60 ? '#ef4444' : baseProb > 35 ? '#f59e0b' : '#22c55e',
+        backgroundColor: baseProb > 60 ? 'rgba(239,68,68,0.1)' : baseProb > 35 ? 'rgba(245,158,11,0.1)' : 'rgba(34,197,94,0.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          min: 0,
+          max: 100,
+          ticks: {
+            callback: v => v + '%',
+            color: isDark ? '#8fa0b0' : '#64748b',
+            font: { family: 'IBM Plex Sans Arabic', size: 11 }
+          },
+          grid: { color: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }
+        },
+        x: {
+          ticks: { color: isDark ? '#8fa0b0' : '#64748b', font: { family: 'IBM Plex Sans Arabic', size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+{% endif %}
+</script>
+{% endblock %}

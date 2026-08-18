@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}سجل التدقيق{% endblock %}
+{% block page_title %}سجل التدقيق{% endblock %}
+
+{% block content %}
+
+<div class="card" style="overflow:hidden;margin-bottom:16px;">
+  <form method="get" class="filter-row">
+    <div class="search-input-wrap" style="min-width:220px;flex:1;">
+      <div class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+      <input type="text" name="search" value="{{ search or '' }}" placeholder="بحث في الأحداث..." class="input"/>
+    </div>
+    <select name="entity_type" class="input" style="width:140px;" onchange="this.form.submit()">
+      <option value="">كل الكيانات</option>
+      {% for et in entity_types or [] %}
+      <option value="{{ et }}" {% if entity_type == et %}selected{% endif %}>{{ et }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="date_from" value="{{ date_from or '' }}" class="input" style="width:130px;" onchange="this.form.submit()">
+    <input type="date" name="date_to" value="{{ date_to or '' }}" class="input" style="width:130px;" onchange="this.form.submit()">
+    <button type="submit" class="btn btn-secondary btn-sm">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      بحث
+    </button>
+  </form>
+</div>
+
+<div id="audit-table">
+  {% include "audit/_table.html" %}
+</div>
+
+{% endblock %}

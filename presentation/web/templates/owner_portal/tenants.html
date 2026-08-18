@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}المستأجرون — بوابة المالك{% endblock %}
+{% block page_title %}المستأجرون{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">
+  <div>
+    <h2 style="font-size:1.25rem;font-weight:800;color:var(--text-primary);margin:0 0 0.25rem;">قائمة المستأجرين</h2>
+    <p style="font-size:0.875rem;color:var(--text-muted);margin:0;">إجمالي {{ total }} مستأجر</p>
+  </div>
+  <a href="/owner-portal" class="btn btn-ghost" style="font-size:0.8rem;">← لوحة التحكم</a>
+</div>
+{% if tenants %}
+<div class="card" style="overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>الاسم</th><th>رقم القيد</th><th>الهاتف</th><th>البريد</th><th>الجنسية</th></tr></thead>
+      <tbody>
+        {% for t in tenants %}
+        <tr>
+          <td>
+            <div style="font-weight:600;color:var(--text-primary);">{{ t.first_name }} {{ t.last_name }}</div>
+            {% if t.first_name_ar or t.last_name_ar %}<div style="font-size:0.75rem;color:var(--text-muted);">{{ t.first_name_ar }} {{ t.last_name_ar }}</div>{% endif %}
+          </td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--text-muted);">{{ t.reference_code }}</td>
+          <td style="direction:ltr;text-align:right;">{{ t.phone or '—' }}</td>
+          <td style="color:var(--text-secondary);">{{ t.email or '—' }}</td>
+          <td style="color:var(--text-secondary);">{{ t.nationality or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card" style="padding:3rem;text-align:center;color:var(--text-muted);">لا يوجد مستأجرون مسجلون</div>
+{% endif %}
+{% endblock %}

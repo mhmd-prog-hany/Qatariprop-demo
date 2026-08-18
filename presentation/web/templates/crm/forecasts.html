@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}توقعات الإيرادات
+<!--  Forecast Chart  -->
+<div class="card" style="margin-top:24px;">
+  <h3 class="card-title" style="margin-bottom:16px;">توقعات الإيرادات — 6 أشهر قادمة</h3>
+  <div id="chart-forecast" style="min-height:300px;"></div>
+</div>
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const labels = {{ forecast_labels | tojson if forecast_labels else '["يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]' }};
+  const best   = {{ forecast_best   | tojson if forecast_best   else '[2100000,2300000,1950000,2400000,2600000,2200000]' }};
+  const likely = {{ forecast_likely | tojson if forecast_likely else '[1800000,1950000,1700000,2100000,2250000,1950000]' }};
+  const worst  = {{ forecast_worst  | tojson if forecast_worst  else '[1400000,1500000,1300000,1700000,1800000,1600000]' }};
+  QPC.area('#chart-forecast',
+    [
+      { name: 'السيناريو الإيجابي', data: best },
+      { name: 'الأرجح', data: likely },
+      { name: 'المتحفظ', data: worst },
+    ],
+    labels,
+    {
+      colors: ['#10b981','#3b82f6','#f59e0b'],
+      fill: { opacity: [0.2, 0.3, 0.2] },
+      yaxis: { labels: { formatter: v => QPC.formatQAR(v) } },
+      tooltip: { y: { formatter: v => QPC.formatQAR(v) } },
+    }
+  );
+});
+</script>
+{% endblock %}
+{% endblock %}
+{% block page_title %}توقعات الإيرادات{% endblock %}
+
+{% block header_actions %}
+<button onclick="document.getElementById('compute-modal').style.display='flex'" class="btn btn-primary btn-sm">
+  + احسب توقعاً
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- Filter tabs -->
+  <div class="flex gap-2 mb-5">
+    {% for pt, lbl in [('','الكل'),('monthly','شهري'),('quarterly','ربعي'),('annual','سنوي')] %}
+    <a href="/crm/forecasts{% if pt %}?period_type={{ pt }}{% endif %}"
+       class="btn btn-sm {% if filter_period_type == pt %}btn-primary{% else %}btn-ghost{% endif %}">{{ lbl }}</a>
+    {% endfor %}
+  </div>
+
+  {% if not forecasts %}
+  <div class="card p-10 text-center text-muted">
+    <div class="text-4xl mb-3"></div>
+    <div class="font-medium mb-2">لا توجد توقعات بعد</div>
+    <div class="text-sm mb-4">انقر "احسب توقعاً" لبدء التحليل</div>
+    <button onclick="document.getElementById('compute-modal').style.display='flex'" class="btn btn-primary">احسب الآن</button>
+  </div>
+  {% else %}
+
+  <!-- Forecast cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    {% for fc in forecasts %}
+    <div class="card p-5">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <div class="font-bold text-lg">{{ fc.period_label }}</div>
+          <div class="text-xs text-muted badge badge-neutral mt-1">{{ fc.period_type }}</div>
+        </div>
+        <div class="text-xs text-muted">{{ fc.computed_at.strftime('%m/%d %H:%M') }}</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="bg-card-2 rounded-lg p-3 text-center">
+          <div class="text-xs text-muted mb-1">متوقع (مرجح)</div>
+          <div class="font-mono font-bold text-brand">{{ '{:,.0f}'.format(fc.probability_weighted_revenue) }}</div>
+          <div class="text-xs text-muted">ر.ق</div>
+        </div>
+        <div class="bg-card-2 rounded-lg p-3 text-center">
+          <div class="text-xs text-muted mb-1">أفضل حالة</div>
+          <div class="font-mono font-bold text-success">{{ '{:,.0f}'.format(fc.best_case_revenue) }}</div>
+          <div class="text-xs text-muted">ر.ق</div>
+        </div>
+        <div class="bg-card-2 rounded-lg p-3 text-center">
+          <div class="text-xs text-muted mb-1">ملتزم</div>
+          <div class="font-mono font-bold text-navy">{{ '{:,.0f}'.format(fc.committed_revenue) }}</div>
+          <div class="text-xs text-muted">ر.ق</div>
+        </div>
+        <div class="bg-card-2 rounded-lg p-3 text-center">
+          <div class="text-xs text-muted mb-1">فعلي</div>
+          <div class="font-mono font-bold">{{ '{:,.0f}'.format(fc.actual_revenue) }}</div>
+          <div class="text-xs text-muted">ر.ق</div>
+        </div>
+      </div>
+
+      <!-- Progress bar vs expected -->
+      {% if fc.expected_revenue > 0 %}
+      <div class="mb-3">
+        <div class="flex justify-between text-xs text-muted mb-1">
+          <span>التقدم نحو الهدف</span>
+          <span>{{ (fc.actual_revenue / fc.expected_revenue * 100)|int }}%</span>
+        </div>
+        <div class="bg-gray-200 rounded-full h-2">
+          <div class="h-2 rounded-full bg-brand" style="width:{{ [fc.actual_revenue / fc.expected_revenue * 100, 100]|min|int }}%"></div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="flex justify-between text-xs text-muted border-t border-color pt-3">
+        <span>صفقات مفتوحة: <strong>{{ fc.open_deals }}</strong></span>
+        <span>فاز: <strong class="text-success">{{ fc.won_deals }}</strong></span>
+        <span>خسارة: <strong class="text-danger">{{ fc.lost_deals }}</strong></span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Compute modal -->
+<div id="compute-modal" style="display:none;position:fixed;inset:0;background:var(--bg-overlay);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card p-6 w-full max-w-sm">
+    <h3 class="font-semibold mb-4">حساب توقع جديد</h3>
+    <form method="post" action="/crm/forecasts/compute" class="space-y-3">
+      <div>
+        <label class="label-text">نوع الفترة</label>
+        <select name="period_type" class="input w-full" onchange="togglePeriodFields(this.value)">
+          <option value="monthly">شهري</option>
+          <option value="quarterly">ربعي</option>
+          <option value="annual">سنوي</option>
+        </select>
+      </div>
+      <div>
+        <label class="label-text">السنة</label>
+        <input name="year" type="number" class="input w-full" value="{{ current_year }}" dir="ltr">
+      </div>
+      <div id="field-month">
+        <label class="label-text">الشهر</label>
+        <select name="month" class="input w-full">
+          {% for m in range(1,13) %}
+          <option value="{{ m }}" {% if m == current_month %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="field-quarter" style="display:none">
+        <label class="label-text">الربع</label>
+        <select name="quarter" class="input w-full">
+          {% for q in range(1,5) %}
+          <option value="{{ q }}" {% if q == current_quarter %}selected{% endif %}>Q{{ q }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn btn-primary flex-1">احسب</button>
+        <button type="button" onclick="document.getElementById('compute-modal').style.display='none'" class="btn btn-ghost flex-1">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+function togglePeriodFields(type) {
+  document.getElementById('field-month').style.display = type==='monthly' ? '' : 'none';
+  document.getElementById('field-quarter').style.display = type==='quarterly' ? '' : 'none';
+}
+</script>
+{% endblock %}

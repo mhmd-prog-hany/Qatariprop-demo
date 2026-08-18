@@ -1,0 +1,104 @@
+{% extends "tenant_portal/base.html" %}
+{% block title %}الصيانة — بوابة المستأجر{% endblock %}
+{% block page_title %}طلبات الصيانة{% endblock %}
+
+{% block content %}
+
+{% if request.query_params.get('submitted') %}
+<div style="background:#dcfce7;border:1px solid #86efac;border-radius:var(--r);padding:0.875rem 1.25rem;margin-bottom:1.25rem;color:#166534;font-size:0.875rem;font-weight:600;display:flex;align-items:center;gap:0.5rem;">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  تم إرسال طلب الصيانة بنجاح. سيتم مراجعته قريباً.
+</div>
+{% endif %}
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem;">
+  <div>
+    <h2 style="font-size:1.125rem;font-weight:800;color:var(--text-primary);margin:0 0 0.25rem;">طلبات الصيانة</h2>
+    <p style="font-size:0.875rem;color:var(--text-muted);margin:0;">إجمالي {{ total }} طلب</p>
+  </div>
+  <button onclick="document.getElementById('new-request-modal').style.display='flex'" class="btn btn-accent" style="font-size:0.875rem;">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    طلب صيانة جديد
+  </button>
+</div>
+
+{% if requests %}
+<div style="display:grid;gap:1rem;margin-bottom:1.5rem;">
+  {% for m in requests %}
+  <a href="/tenant-portal/maintenance/{{ m.id }}" style="display:block;text-decoration:none;">
+    <div class="card" style="padding:1.25rem 1.5rem;transition:all 0.2s;" onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-1px)'" onmouseout="this.style.boxShadow='var(--shadow-sm)';this.style.transform='translateY(0)'">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:0.75rem;">
+        <div>
+          <div style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);margin-bottom:0.25rem;">{{ m.title }}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">{{ m.created_at.strftime('%d/%m/%Y') }}</div>
+        </div>
+        <div style="display:flex;gap:0.375rem;flex-shrink:0;">
+          <span class="badge badge-{{ m.priority.value }}">{{ m.priority.label_ar if m.priority.label_ar is defined else m.priority.value }}</span>
+          <span class="badge badge-{{ m.status.value }}">{{ m.status.label_ar if m.status.label_ar is defined else m.status.value }}</span>
+        </div>
+      </div>
+      {% if m.description %}
+      <div style="font-size:0.8125rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.description }}</div>
+      {% endif %}
+      {# Progress bar based on status #}
+      {% set progress = {'open': 10, 'in_progress': 55, 'completed': 100, 'cancelled': 0} %}
+      {% set pct = progress.get(m.status.value, 10) %}
+      <div style="margin-top:0.875rem;height:4px;background:var(--border);border-radius:2px;overflow:hidden;">
+        <div style="height:100%;width:{{ pct }}%;background:{% if pct == 100 %}#16a34a{% elif pct == 0 %}#dc2626{% else %}#1A3C5E{% endif %};border-radius:2px;transition:width 0.4s;"></div>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="padding:3rem;text-align:center;margin-bottom:1.5rem;">
+  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" style="margin:0 auto 1rem;display:block;opacity:0.4;"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+  <div style="font-size:1rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.5rem;">لا توجد طلبات صيانة</div>
+  <div style="font-size:0.875rem;color:var(--text-muted);margin-bottom:1.25rem;">هل لديك مشكلة؟ أرسل طلب صيانة الآن</div>
+  <button onclick="document.getElementById('new-request-modal').style.display='flex'" class="btn btn-accent">طلب صيانة جديد</button>
+</div>
+{% endif %}
+
+{# New Request Modal #}
+<div id="new-request-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:var(--bg-card);border-radius:var(--r-lg);width:100%;max-width:500px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:1rem;font-weight:700;color:var(--text-primary);">طلب صيانة جديد</div>
+      <button onclick="document.getElementById('new-request-modal').style.display='none'" style="border:none;background:none;cursor:pointer;color:var(--text-muted);font-size:1.25rem;line-height:1;">&times;</button>
+    </div>
+    <form method="post" action="/tenant-portal/maintenance/new" style="padding:1.5rem;display:grid;gap:1rem;">
+      <div>
+        <label style="display:block;font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.375rem;">عنوان المشكلة <span style="color:#dc2626;">*</span></label>
+        <input name="title" required placeholder="مثال: تسرب مياه في الحمام" class="input">
+      </div>
+      <div>
+        <label style="display:block;font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.375rem;">الوصف التفصيلي <span style="color:#dc2626;">*</span></label>
+        <textarea name="description" required rows="3" placeholder="صف المشكلة بالتفصيل..." class="input" style="resize:vertical;min-height:80px;"></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.875rem;">
+        <div>
+          <label style="display:block;font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.375rem;">الفئة</label>
+          <select name="category" class="input">
+            {% for cat in categories %}
+            <option value="{{ cat.value }}">{{ cat.label_ar if cat.label_ar is defined else cat.value }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.375rem;">الأولوية</label>
+          <select name="priority" class="input">
+            {% for p in priorities %}
+            <option value="{{ p.value }}" {% if p.value == 'medium' %}selected{% endif %}>{{ p.label_ar if p.label_ar is defined else p.value }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+        <button type="submit" class="btn btn-accent" style="flex:1;justify-content:center;">إرسال الطلب</button>
+        <button type="button" onclick="document.getElementById('new-request-modal').style.display='none'" class="btn btn-ghost" style="flex:1;justify-content:center;">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

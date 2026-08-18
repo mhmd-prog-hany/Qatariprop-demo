@@ -1,0 +1,188 @@
+{% set severity_badge = {
+  'INFO':     'background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;',
+  'WARNING':  'background:#fffbeb;color:#b45309;border:1px solid #fcd34d;',
+  'CRITICAL': 'background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;'
+} %}
+{% set status_badge = {
+  'SUCCESS': 'background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0;',
+  'FAILURE': 'background:#fef2f2;color:#b91c1c;border:1px solid #fca5a5;',
+  'PARTIAL': 'background:#fffbeb;color:#b45309;border:1px solid #fcd34d;'
+} %}
+
+<!-- Drawer Header -->
+<div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg-card);z-index:10;">
+  <div>
+    <h2 style="font-size:1rem;font-weight:700;color:var(--text-primary);margin:0 0 4px;">
+      تفاصيل سجل التدقيق #{{ record.id }}
+    </h2>
+    <p style="font-size:0.75rem;color:var(--text-muted);margin:0;">
+      {{ record.occurred_at.strftime('%Y-%m-%d %H:%M:%S') if record.occurred_at else '—' }}
+    </p>
+  </div>
+  <button onclick="closeAuditDrawer()"
+          style="background:none;border:1px solid var(--border);border-radius:8px;padding:6px 12px;
+                 cursor:pointer;color:var(--text-secondary);font-size:0.8125rem;transition:all 0.15s;"
+          onmouseover="this.style.borderColor='var(--brand)'"
+          onmouseout="this.style.borderColor='var(--border)'">
+     إغلاق
+  </button>
+</div>
+
+<div style="padding:24px;display:flex;flex-direction:column;gap:20px;">
+
+  <!-- Badges row -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <span style="display:inline-block;padding:4px 10px;border-radius:6px;font-size:0.75rem;font-weight:600;
+          {{ severity_badge.get(record.severity, '') }}">
+      {{ record.severity }}
+    </span>
+    <span style="display:inline-block;padding:4px 10px;border-radius:6px;font-size:0.75rem;font-weight:600;
+          {{ status_badge.get(record.status, '') }}">
+      {{ record.status }}
+    </span>
+    <span style="display:inline-block;padding:4px 10px;border-radius:6px;font-size:0.75rem;font-weight:600;
+          background:var(--bg-active);color:var(--brand);border:1px solid var(--brand-border);">
+      {{ record.action_category }}
+    </span>
+    <span style="display:inline-block;padding:4px 10px;border-radius:6px;font-size:0.75rem;font-weight:600;
+          background:var(--bg-card-2);color:var(--text-secondary);border:1px solid var(--border);">
+      {{ record.action }}
+    </span>
+  </div>
+
+  <!-- Actor -->
+  <div class="card" style="padding:16px;">
+    <h3 style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin:0 0 12px;text-transform:uppercase;letter-spacing:0.05em;">المُنفِّذ</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:0.8125rem;">
+      <div>
+        <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">اسم المستخدم</div>
+        <div style="font-weight:600;color:var(--text-primary);">{{ record.actor_username }}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">الدور</div>
+        <div style="color:var(--text-primary);">{{ record.actor_role }}</div>
+      </div>
+      {% if record.actor_ip %}
+      <div>
+        <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">عنوان IP</div>
+        <div style="font-family:monospace;color:var(--text-primary);">{{ record.actor_ip }}</div>
+      </div>
+      {% endif %}
+      {% if record.request_id %}
+      <div>
+        <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">رقم الطلب</div>
+        <div style="font-family:monospace;font-size:0.7rem;color:var(--text-muted);">{{ record.request_id[:16] }}…</div>
+      </div>
+      {% endif %}
+    </div>
+    {% if record.actor_user_agent %}
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">المتصفح / العميل</div>
+      <div style="font-size:0.7rem;color:var(--text-secondary);word-break:break-all;">{{ record.actor_user_agent[:120] }}{% if record.actor_user_agent|length > 120 %}…{% endif %}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Resource -->
+  {% if record.resource_type or record.resource_label %}
+  <div class="card" style="padding:16px;">
+    <h3 style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin:0 0 12px;text-transform:uppercase;letter-spacing:0.05em;">المورد المتأثر</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:0.8125rem;">
+      <div>
+        <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">النوع</div>
+        <div style="font-weight:600;color:var(--text-primary);">{{ record.resource_type or '—' }}</div>
+      </div>
+      <div>
+        <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">المعرّف</div>
+        <div style="font-family:monospace;color:var(--text-primary);">{{ record.resource_id or '—' }}</div>
+      </div>
+    </div>
+    {% if record.resource_label %}
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <div style="color:var(--text-muted);font-size:0.7rem;margin-bottom:2px;">التسمية</div>
+      <div style="color:var(--text-primary);font-size:0.8125rem;">{{ record.resource_label }}</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Description -->
+  {% if record.description %}
+  <div class="card" style="padding:16px;">
+    <h3 style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin:0 0 8px;text-transform:uppercase;letter-spacing:0.05em;">الوصف</h3>
+    <p style="color:var(--text-primary);font-size:0.875rem;margin:0;line-height:1.6;">{{ record.description }}</p>
+    {% if record.description_ar %}
+    <p style="color:var(--text-secondary);font-size:0.8125rem;margin:8px 0 0;line-height:1.6;">{{ record.description_ar }}</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Before / After Diff -->
+  {% if diff %}
+  <div class="card" style="padding:16px;">
+    <h3 style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin:0 0 12px;text-transform:uppercase;letter-spacing:0.05em;">
+      مقارنة التغييرات (قبل / بعد)
+    </h3>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+        <thead>
+          <tr style="background:var(--bg-card-2);">
+            <th style="padding:8px 12px;text-align:right;color:var(--text-secondary);font-weight:600;white-space:nowrap;">الحقل</th>
+            <th style="padding:8px 12px;text-align:right;color:#b91c1c;font-weight:600;">قبل</th>
+            <th style="padding:8px 12px;text-align:right;color:#15803d;font-weight:600;">بعد</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in diff %}
+          <tr style="border-bottom:1px solid var(--border);{% if item.changed %}background:linear-gradient(90deg,#fef2f2 0,#f0fdf4 100%);{% endif %}">
+            <td style="padding:8px 12px;font-weight:600;color:var(--text-primary);font-family:monospace;white-space:nowrap;">{{ item.field }}</td>
+            <td style="padding:8px 12px;color:#b91c1c;word-break:break-word;max-width:180px;">
+              {% if item.before == '—' %}
+                <span style="color:var(--text-muted);">—</span>
+              {% else %}
+                {{ item.before | string | truncate(80) }}
+              {% endif %}
+            </td>
+            <td style="padding:8px 12px;color:#15803d;word-break:break-word;max-width:180px;">
+              {% if item.after == '—' %}
+                <span style="color:var(--text-muted);">—</span>
+              {% else %}
+                {{ item.after | string | truncate(80) }}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% elif record.before_snapshot or record.after_snapshot %}
+  <!-- Raw snapshot if no diff computed -->
+  <div class="card" style="padding:16px;">
+    <h3 style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin:0 0 12px;text-transform:uppercase;letter-spacing:0.05em;">البيانات الكاملة</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      {% if record.before_snapshot %}
+      <div>
+        <div style="font-size:0.75rem;color:#b91c1c;font-weight:600;margin-bottom:6px;">قبل</div>
+        <pre style="background:#fef2f2;border-radius:6px;padding:10px;font-size:0.7rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin:0;border:1px solid #fca5a5;color:#b91c1c;">{{ record.before_snapshot | tojson(indent=2) }}</pre>
+      </div>
+      {% endif %}
+      {% if record.after_snapshot %}
+      <div>
+        <div style="font-size:0.75rem;color:#15803d;font-weight:600;margin-bottom:6px;">بعد</div>
+        <pre style="background:#f0fdf4;border-radius:6px;padding:10px;font-size:0.7rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin:0;border:1px solid #bbf7d0;color:#15803d;">{{ record.after_snapshot | tojson(indent=2) }}</pre>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Extra Metadata -->
+  {% if record.extra_metadata %}
+  <div class="card" style="padding:16px;">
+    <h3 style="font-size:0.8125rem;font-weight:600;color:var(--text-secondary);margin:0 0 8px;text-transform:uppercase;letter-spacing:0.05em;">بيانات إضافية</h3>
+    <pre style="background:var(--bg-card-2);border-radius:6px;padding:10px;font-size:0.7rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word;margin:0;border:1px solid var(--border);color:var(--text-secondary);">{{ record.extra_metadata | tojson(indent=2) }}</pre>
+  </div>
+  {% endif %}
+
+</div>

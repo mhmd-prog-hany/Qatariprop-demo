@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}الصيانة الوقائية{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> الصيانة الوقائية</h1>
+    <p class="page-subtitle">جداول الصيانة المنتظمة لضمان سلامة العقارات</p>
+  </div>
+  <button onclick="document.getElementById('newSchedModal').style.display='flex'" class="btn btn-primary">+ جدول جديد</button>
+</div>
+
+{% if schedules %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>اسم الجدول</th>
+        <th>التصنيف</th>
+        <th>التكرار</th>
+        <th>الموعد القادم</th>
+        <th>آخر تنفيذ</th>
+        <th>الامتثال</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in schedules %}
+      <tr>
+        <td style="font-weight:500;">{{ s.schedule_name }}</td>
+        <td>{{ s.category }}</td>
+        <td>{{ {'daily':'يومي','weekly':'أسبوعي','monthly':'شهري','quarterly':'ربع سنوي','semi_annual':'نصف سنوي','annual':'سنوي'}.get(s.frequency, s.frequency) }}</td>
+        <td style="color:{% if s.next_due_at and s.next_due_at.date() <= now().date() %}var(--danger){% else %}var(--text){% endif %};">
+          {{ s.next_due_at.strftime('%Y-%m-%d') if s.next_due_at else '—' }}
+          {% if s.next_due_at and s.next_due_at.date() <= now().date() %}
+          <span style="font-size:0.7rem;color:var(--danger);display:block;">متأخر!</span>
+          {% endif %}
+        </td>
+        <td style="color:var(--text-muted);font-size:0.8rem;">{{ s.last_performed_at.strftime('%Y-%m-%d') if s.last_performed_at else '—' }}</td>
+        <td>
+          {% if s.compliance_required %}
+          <span class="badge badge-warning">إلزامي</span>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          <form method="post" action="/maintenance-ops/schedules/{{ s.id }}/performed" style="display:inline;">
+            <button type="submit" class="btn btn-success btn-sm"> تم التنفيذ</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:50px;">
+  <div style="font-size:2.5rem;margin-bottom:12px;"></div>
+  <h3>لا توجد جداول صيانة بعد</h3>
+  <button onclick="document.getElementById('newSchedModal').style.display='flex'" class="btn btn-primary" style="margin-top:16px;">+ إنشاء جدول</button>
+</div>
+{% endif %}
+
+<!-- New Schedule Modal -->
+<div id="newSchedModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="width:480px;max-width:100%;max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="margin:0;">جدول صيانة جديد</h3>
+      <button onclick="document.getElementById('newSchedModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+    </div>
+    <form method="post" action="/maintenance-ops/schedules/new">
+      <div class="form-group">
+        <label class="form-label">اسم الجدول *</label>
+        <input type="text" name="schedule_name" class="form-control" required placeholder="مثال: فحص نظام التكييف">
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">التصنيف</label>
+          <select name="category" class="form-control">
+            {% for c in ['hvac','plumbing','electrical','structural','fire_safety','elevator','general','cleaning','pest_control'] %}
+            <option value="{{ c }}">{{ c.replace('_',' ').title() }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">التكرار</label>
+          <select name="frequency" class="form-control">
+            {% for v,l in [('daily','يومي'),('weekly','أسبوعي'),('biweekly','كل أسبوعين'),('monthly','شهري'),('quarterly','ربع سنوي'),('semi_annual','نصف سنوي'),('annual','سنوي')] %}
+            <option value="{{ v }}">{{ l }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">العقار</label>
+        <select name="property_id" class="form-control">
+          <option value="0">— جميع العقارات —</option>
+          {% for p in properties %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">الفني المعين</label>
+          <select name="assigned_technician_id" class="form-control">
+            <option value="0">— غير معين —</option>
+            {% for t in technicians %}
+            <option value="{{ t.id }}">{{ t.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">التكلفة التقديرية</label>
+          <input type="number" name="estimated_cost_qar" class="form-control" placeholder="QAR">
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" name="compliance_required" value="true">
+          <span class="form-label" style="margin:0;">مطلوب للامتثال التنظيمي</span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الوصف</label>
+        <textarea name="description" class="form-control" rows="2"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">إنشاء الجدول</button>
+        <button type="button" onclick="document.getElementById('newSchedModal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

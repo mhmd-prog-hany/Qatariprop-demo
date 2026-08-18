@@ -1,0 +1,138 @@
+# monitoring/prometheus/alerts.yml
+# Production alerting rules for QatariProp
+
+groups:
+
+  #  API Health 
+  - name: api_health
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(qatariprop_http_errors_total{status=~"5.."}[5m])) /
+          sum(rate(qatariprop_http_requests_total[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High 5xx error rate (>5%)"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(qatariprop_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "P95 latency exceeds 2 seconds"
+          description: "P95 response time is {{ $value }}s"
+
+      - alert: ApplicationDown
+        expr: up{job="qatariprop"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "QatariProp application is down"
+
+  #  Security 
+  - name: security
+    rules:
+      - alert: BruteForceAttack
+        expr: |
+          sum(increase(qatariprop_auth_login_attempts_total{result="failure"}[5m])) > 50
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Potential brute force attack detected"
+          description: "{{ $value }} failed login attempts in last 5 minutes"
+
+      - alert: AccountLockoutSpike
+        expr: |
+          sum(increase(qatariprop_auth_lockouts_total[5m])) > 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High account lockout rate"
+          description: "{{ $value }} accounts locked in last 5 minutes"
+
+      - alert: RateLimitFlood
+        expr: |
+          sum(increase(qatariprop_rate_limit_blocked_requests_total[5m])) > 200
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High rate of blocked requests"
+
+  #  Database 
+  - name: database
+    rules:
+      - alert: SlowQueryRate
+        expr: |
+          sum(increase(qatariprop_db_slow_queries_total[5m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High slow query rate"
+          description: "{{ $value }} slow queries in last 5 minutes"
+
+      - alert: DatabaseErrors
+        expr: |
+          sum(increase(qatariprop_db_errors_total[5m])) > 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database errors detected"
+
+  #  Cache 
+  - name: cache
+    rules:
+      - alert: LowCacheHitRatio
+        expr: |
+          rate(qatariprop_cache_hits_total[10m]) /
+          (rate(qatariprop_cache_hits_total[10m]) + rate(qatariprop_cache_misses_total[10m])) < 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cache hit ratio below 50%"
+          description: "Current hit ratio: {{ $value | humanizePercentage }}"
+
+      - alert: RedisDown
+        expr: |
+          absent(qatariprop_cache_memory_bytes) == 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis is unreachable"
+
+  #  Background Jobs 
+  - name: background_jobs
+    rules:
+      - alert: DeadLetterQueueGrowing
+        expr: |
+          sum(increase(qatariprop_job_dead_letter_total[1h])) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dead-letter queue is growing"
+          description: "{{ $value }} jobs moved to dead-letter in last hour"
+
+      - alert: ScheduledJobNotRunning
+        expr: |
+          (time() - qatariprop_scheduled_job_last_run_timestamp{job_name="rent_reminder"}) > 90000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scheduled job hasn't run in 25+ hours"
+          description: "Job {{ $labels.job_name }} last ran {{ $value | humanizeDuration }} ago"

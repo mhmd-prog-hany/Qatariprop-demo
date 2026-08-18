@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}تحليل التسعير{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> نتائج تحليل التسعير</h1>
+    <p class="page-subtitle">{{ analysis.district }} · {{ analysis.property_category }} · {{ analysis.bedrooms }} غرف</p>
+  </div>
+  <a href="/ai-platform/rental-intelligence" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+{% if analysis.analysis_status == 'failed' %}
+<div class="alert alert-danger"> {{ analysis.pricing_rationale }}</div>
+{% else %}
+
+<!-- Pricing Cards -->
+<div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+  <div class="stat-card" style="border:2px solid var(--brand);">
+    <div style="font-size:0.75rem;color:var(--brand);font-weight:600;margin-bottom:4px;"> الإيجار الموصى به</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--brand);">{{ analysis.recommended_rent|int if analysis.recommended_rent else '—' }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">QAR / شهر</div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.75rem;color:var(--success);font-weight:600;margin-bottom:4px;"> الإيجار الممتاز</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--success);">{{ analysis.premium_rent|int if analysis.premium_rent else '—' }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">أعلى 20% في السوق</div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.75rem;color:var(--text-muted);font-weight:600;margin-bottom:4px;"> الإيجار المحافظ</div>
+    <div style="font-size:2rem;font-weight:700;color:var(--text-muted);">{{ analysis.conservative_rent|int if analysis.conservative_rent else '—' }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">منخفض المخاطر</div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="gap:20px;align-items:start;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;"> مؤشرات التسعير</h3>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:0.85rem;">مستوى الثقة</span>
+          <span style="font-weight:600;">{{ analysis.confidence_score }}%</span>
+        </div>
+        <div style="height:8px;background:var(--border);border-radius:4px;">
+          <div style="height:100%;width:{{ analysis.confidence_score }}%;background:var(--brand);border-radius:4px;transition:.3s;"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span style="font-size:0.85rem;">التنافسية في السوق</span>
+          <span style="font-weight:600;">{{ analysis.market_competitiveness_score }}%</span>
+        </div>
+        <div style="height:8px;background:var(--border);border-radius:4px;">
+          <div style="height:100%;width:{{ analysis.market_competitiveness_score }}%;background:var(--success);border-radius:4px;transition:.3s;"></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.85rem;color:var(--text-muted);">عامل الموسمية</span>
+        <span style="font-weight:600;">x{{ analysis.seasonality_factor }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.85rem;color:var(--text-muted);">عقارات مشابهة تمت دراستها</span>
+        <span style="font-weight:600;">{{ analysis.comparable_count }}</span>
+      </div>
+      {% if analysis.current_rent and analysis.recommended_rent %}
+      <div style="padding:12px;background:{% if analysis.recommended_rent > analysis.current_rent %}rgba(16,185,129,.1){% else %}rgba(239,68,68,.1){% endif %};border-radius:var(--r-sm);border-right:3px solid {% if analysis.recommended_rent > analysis.current_rent %}var(--success){% else %}var(--danger){% endif %};">
+        <div style="font-size:0.8rem;font-weight:600;">مقارنة بالإيجار الحالي</div>
+        {% set diff = analysis.recommended_rent - analysis.current_rent %}
+        <div style="font-size:1.1rem;font-weight:700;color:{% if diff > 0 %}var(--success){% else %}var(--danger){% endif %};">
+          {{ '+' if diff > 0 }}{{ diff|int }} QAR / شهر
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;"> مبررات التسعير</h3>
+    {% if analysis.pricing_rationale %}
+    <p style="line-height:1.7;color:var(--text);margin-bottom:16px;">{{ analysis.pricing_rationale }}</p>
+    {% endif %}
+    {% if analysis.market_conditions_summary %}
+    <div style="padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);border-right:3px solid var(--brand);">
+      <div style="font-size:0.75rem;font-weight:600;color:var(--brand);margin-bottom:6px;">حالة السوق</div>
+      <p style="font-size:0.85rem;line-height:1.6;color:var(--text-muted);">{{ analysis.market_conditions_summary }}</p>
+    </div>
+    {% endif %}
+    <div style="margin-top:16px;padding:10px;background:var(--bg-card-2);border-radius:var(--r-sm);font-size:0.75rem;color:var(--text-muted);display:flex;justify-content:space-between;">
+      <span>نموذج: {{ analysis.model_used or '—' }}</span>
+      <span>رموز: {{ "{:,}".format(analysis.tokens_used) }}</span>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

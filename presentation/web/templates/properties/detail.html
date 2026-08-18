@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ property.name }}{% endblock %}
+{% block page_title %}{{ property.name }}{% endblock %}
+
+{% block header_actions %}
+<a href="/properties/{{ property.id }}/edit" class="btn btn-secondary btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+  </svg>
+  تعديل
+</a>
+<a href="/properties" class="btn btn-ghost btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+  </svg>
+  رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;max-width:1020px;">
+
+  <!-- Main column -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Header card -->
+    <div class="card" style="padding:24px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <span class="badge badge-{{ property.status.value }}" style="margin-bottom:10px;">
+            <span class="badge-dot"></span>
+            {% if property.status.value == 'available' %}متاح
+            {% elif property.status.value == 'occupied' %}مؤجر
+            {% elif property.status.value == 'maintenance' %}صيانة
+            {% elif property.status.value == 'reserved' %}محجوز
+            {% else %}{{ property.status.value }}{% endif %}
+          </span>
+          <h2 style="font-size:1.25rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.02em;line-height:1.2;">{{ property.name }}</h2>
+          {% if property.name_ar %}<div style="font-size:0.875rem;color:var(--text-muted);margin-top:4px;">{{ property.name_ar }}</div>{% endif %}
+        </div>
+        <div style="text-align:left;flex-shrink:0;">
+          <div style="font-size:1.75rem;font-weight:900;color:var(--brand);letter-spacing:-0.04em;line-height:1;">
+            {{ '{:,.0f}'.format(property.monthly_rent_amount) }}
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">{{ property.monthly_rent_currency }} / شهر</div>
+        </div>
+      </div>
+
+      <!-- Property stats -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+        {% for label, value, icon_path in [
+          ('غرف النوم', property.bedrooms|string ~ ' غرف', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'),
+          ('الحمامات', property.bathrooms|string ~ ' حمام', 'M4 6h16M4 10h16M4 14h16M4 18h16'),
+          ('المساحة', '{:,.0f}'.format(property.area_sqm) ~ ' م²', 'M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4'),
+          ('سنة البناء', property.year_built|string if property.year_built else '—', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'),
+        ] %}
+        <div style="background:var(--bg-hover);border-radius:var(--r);padding:14px;text-align:center;border:1px solid var(--border);">
+          <div style="font-size:1rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.02em;">{{ value }}</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-top:3px;">{{ label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if property.description %}
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
+        <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">الوصف</div>
+        <p style="font-size:0.875rem;color:var(--text-secondary);line-height:1.7;">{{ property.description }}</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Location card -->
+    <div class="card" style="padding:24px;">
+      <div style="font-size:0.875rem;font-weight:700;color:var(--text-primary);margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+        الموقع
+      </div>
+      <div class="detail-row"><span class="detail-key">الشارع</span><span class="detail-val">{{ property.street or '—' }}</span></div>
+      <div class="detail-row"><span class="detail-key">المنطقة</span><span class="detail-val">{{ property.zone or '—' }}</span></div>
+      <div class="detail-row"><span class="detail-key">المدينة</span><span class="detail-val">{{ property.city or '—' }}</span></div>
+      <div class="detail-row"><span class="detail-key">الدولة</span><span class="detail-val">{{ property.country or '—' }}</span></div>
+    </div>
+
+  </div>
+
+  <!-- Sidebar column -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <!-- Reference -->
+    <div class="card" style="padding:20px;">
+      <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">كود المرجع</div>
+      <code style="font-family:'JetBrains Mono',monospace;font-size:0.9rem;color:var(--text-primary);background:var(--bg-hover);padding:8px 12px;border-radius:var(--r-sm);display:block;border:1px solid var(--border);">{{ property.reference_code }}</code>
+    </div>
+
+    <!-- Financial info -->
+    <div class="card" style="padding:20px;">
+      <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">المعلومات المالية</div>
+      <div class="metric-row"><span class="metric-label">الإيجار الشهري</span><span class="metric-value">{{ '{:,.0f}'.format(property.monthly_rent_amount) }} {{ property.monthly_rent_currency }}</span></div>
+      <div class="metric-row"><span class="metric-label">الإيجار السنوي</span><span class="metric-value" style="color:var(--brand);">{{ '{:,.0f}'.format(property.monthly_rent_amount * 12) }} {{ property.monthly_rent_currency }}</span></div>
+      <div class="metric-row"><span class="metric-label">مبلغ التأمين</span><span class="metric-value">{{ '{:,.0f}'.format(property.security_deposit_amount) }} {{ property.security_deposit_currency }}</span></div>
+    </div>
+
+    <!-- Property type -->
+    <div class="card" style="padding:20px;">
+      <div style="font-size:0.6875rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px;">تفاصيل العقار</div>
+      <div class="metric-row"><span class="metric-label">نوع العقار</span><span class="metric-value">{{ property.property_type.label_ar if property.property_type.label_ar else property.property_type.value }}</span></div>
+      {% if property.floor_number is defined %}<div class="metric-row"><span class="metric-label">رقم الطابق</span><span class="metric-value">{{ property.floor_number or '—' }}</span></div>{% endif %}
+      {% if property.parking_spaces is defined %}<div class="metric-row"><span class="metric-label">مواقف السيارات</span><span class="metric-value">{{ property.parking_spaces or '0' }}</span></div>{% endif %}
+    </div>
+
+    <!-- Actions -->
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+      <a href="/properties/{{ property.id }}/edit" class="btn btn-primary" style="width:100%;justify-content:center;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </svg>
+        تعديل العقار
+      </a>
+      <a href="/documents?property_id={{ property.id }}" class="btn btn-secondary" style="width:100%;justify-content:center;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </svg>
+        وثائق العقار
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{
+  "title": "QatariProp — Background Jobs Dashboard",
+  "uid": "qp-jobs",
+  "tags": ["qatariprop", "jobs", "background"],
+  "timezone": "Asia/Qatar",
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "title": "Queue Depths",
+      "type": "bargauge",
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "qatariprop_job_queue_depth", "legendFormat": "{{queue}}"}
+      ],
+      "fieldConfig": {"defaults": {"thresholds": {"steps":[{"color":"green","value":null},{"color":"yellow","value":50},{"color":"red","value":200}]}}}
+    },
+    {
+      "id": 2, "title": "Dead Letter Queue Size",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_job_dead_letter_total[24h]))", "legendFormat": "Dead Letter (24h)"}],
+      "fieldConfig": {"defaults": {"thresholds": {"steps":[{"color":"green","value":null},{"color":"red","value":1}]}}}
+    },
+    {
+      "id": 3, "title": "Job Retries (24h)",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(increase(qatariprop_job_retries_total[24h]))", "legendFormat": "Retries"}]
+    },
+    {
+      "id": 4, "title": "Jobs Executed Over Time",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "sum(rate(qatariprop_jobs_executed_total{result='success'}[5m])) by (job_type)", "legendFormat": " {{job_type}}"},
+        {"expr": "sum(rate(qatariprop_jobs_executed_total{result='failure'}[5m])) by (job_type)", "legendFormat": " {{job_type}}"}
+      ]
+    },
+    {
+      "id": 5, "title": "Job Execution Duration",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum(rate(qatariprop_job_execution_duration_seconds_bucket[5m])) by (le, job_type))", "legendFormat": "p95 {{job_type}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s"}}
+    },
+    {
+      "id": 6, "title": "Scheduled Job Last Run",
+      "type": "table",
+      "gridPos": {"x": 0, "y": 16, "w": 24, "h": 8},
+      "targets": [
+        {"expr": "qatariprop_scheduled_job_last_run_timestamp", "legendFormat": "{{job_name}}", "instant": true}
+      ],
+      "transformations": [
+        {"id": "labelsToFields", "options": {}},
+        {"id": "convertFieldType", "options": {"conversions": [{"targetField": "Value", "destinationType": "time"}]}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+{% extends "_base.html" %}
+{% block body %}
+
+{#  Running header (page 2+)  #}
+<div class="running-header">
+  <span class="doc-title">عقد إيجار / Rental Contract</span>
+  <span class="doc-ref">{{ contract.contract_number }}</span>
+</div>
+
+{#  Page footer  #}
+<div class="page-footer">
+  <span class="footer-brand">QatariProp — نظام إدارة العقارات</span>
+  <span class="page-num"></span>
+  <span class="footer-date">{{ now | datetime }}</span>
+</div>
+
+{# Optional watermark for draft contracts #}
+{% if contract.status == 'draft' %}
+<div class="watermark">DRAFT — مسودة</div>
+{% endif %}
+
+{#  #}
+{# PAGE 1 — Contract Header + Parties                             #}
+{#  #}
+
+{#  Document Header  #}
+<div class="doc-header">
+  <div class="brand-block">
+    <div class="brand-name">QatariProp</div>
+    <div class="brand-subtitle-ar">قطاري بروب لإدارة العقارات</div>
+    <div class="brand-subtitle">Real Estate Management System — Qatar</div>
+  </div>
+  <div class="doc-meta-block">
+    <div class="doc-type-badge">عقد إيجار / Rental Contract</div>
+    <div class="doc-number">{{ contract.contract_number }}</div>
+    <div class="doc-date-issued">
+      تاريخ الإصدار / Issued: {{ contract.created_at | date }}<br>
+      الحالة / Status:
+      <span class="status-badge status-{{ contract.status }}">
+        {% if contract.status == 'active' %}فعّال / Active
+        {% elif contract.status == 'draft' %}مسودة / Draft
+        {% elif contract.status == 'expired' %}منتهي / Expired
+        {% elif contract.status == 'terminated' %}مُنهى / Terminated
+        {% else %}{{ contract.status }}{% endif %}
+      </span>
+    </div>
+  </div>
+</div>
+
+{#  Property Information  #}
+<div class="section">
+  <div class="section-title">
+    معلومات العقار
+    <span class="section-title-ar">/ Property Information</span>
+  </div>
+  <div class="info-grid">
+    <div class="info-item">
+      <span class="info-label">اسم العقار / Property Name</span>
+      <span class="info-value">{{ property.name }}</span>
+      {% if property.name_ar %}<span class="text-muted" style="font-size:8.5pt;">{{ property.name_ar }}</span>{% endif %}
+    </div>
+    <div class="info-item">
+      <span class="info-label">رمز المرجع / Reference</span>
+      <span class="info-value mono">{{ property.reference_code }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">نوع العقار / Type</span>
+      <span class="info-value">{{ property.property_type }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">الموقع / Location</span>
+      <span class="info-value">
+        {{ property.street }}{% if property.zone %}, {{ property.zone }}{% endif %},
+        {{ property.city }}, {{ property.country }}
+      </span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">الطابق / Floor</span>
+      <span class="info-value">{{ property.floor or '—' }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">المساحة / Area</span>
+      <span class="info-value">{{ '{:,.1f}'.format(property.area_sqm) }} م²</span>
+    </div>
+  </div>
+</div>
+
+{#  Parties  #}
+<div class="section">
+  <div class="section-title">
+    أطراف العقد
+    <span class="section-title-ar">/ Contract Parties</span>
+  </div>
+  <div class="parties-grid">
+    {# Owner / Lessor #}
+    <div class="party-box owner-box">
+      <div class="party-role owner">الطرف الأول — المؤجر / Lessor (First Party)</div>
+      <div class="party-name-en">{{ owner.first_name }} {{ owner.last_name }}</div>
+      {% if owner.first_name_ar %}<div class="party-name-ar">{{ owner.first_name_ar }} {{ owner.last_name_ar }}</div>{% endif %}
+      <div class="party-detail" style="margin-top:3mm;">
+        {% if owner.national_id %}
+        رقم الهوية: <span>{{ owner.national_id }}</span><br>
+        {% endif %}
+        {% if owner.phone %}هاتف: <span style="direction:ltr;display:inline-block;">{{ owner.phone }}</span><br>{% endif %}
+        {% if owner.email %}البريد: <span>{{ owner.email }}</span>{% endif %}
+      </div>
+    </div>
+
+    {# Tenant / Lessee #}
+    <div class="party-box tenant-box">
+      <div class="party-role tenant">الطرف الثاني — المستأجر / Lessee (Second Party)</div>
+      <div class="party-name-en">{{ tenant.first_name }} {{ tenant.last_name }}</div>
+      {% if tenant.first_name_ar %}<div class="party-name-ar">{{ tenant.first_name_ar }} {{ tenant.last_name_ar }}</div>{% endif %}
+      <div class="party-detail" style="margin-top:3mm;">
+        رقم الهوية / QID: <span>{{ tenant.national_id }}</span><br>
+        جنسية / Nationality: <span>{{ tenant.nationality }}</span><br>
+        {% if tenant.phone %}هاتف: <span style="direction:ltr;display:inline-block;">{{ tenant.phone }}</span><br>{% endif %}
+        {% if tenant.email %}البريد: <span>{{ tenant.email }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{#  Contract Terms  #}
+<div class="section">
+  <div class="section-title">
+    شروط العقد
+    <span class="section-title-ar">/ Contract Terms</span>
+  </div>
+  <div class="info-grid-3">
+    <div class="info-item">
+      <span class="info-label">تاريخ البداية / Start Date</span>
+      <span class="info-value highlight">{{ contract.start_date | date }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">تاريخ الانتهاء / End Date</span>
+      <span class="info-value highlight">{{ contract.end_date | date }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">مدة الإيجار / Duration</span>
+      <span class="info-value">{{ duration_months }} شهر / Months</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">الإيجار الشهري / Monthly Rent</span>
+      <span class="info-value highlight">{{ contract.monthly_rent_amount | currency(contract.monthly_rent_currency) }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">الإيجار السنوي / Annual Rent</span>
+      <span class="info-value bold">{{ annual_rent | currency(contract.monthly_rent_currency) }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">مبلغ التأمين / Security Deposit</span>
+      <span class="info-value">{{ contract.security_deposit_amount | currency(contract.security_deposit_currency) }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">دورة الدفع / Payment Cycle</span>
+      <span class="info-value">{{ contract.payment_frequency }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">فترة السماح / Grace Period</span>
+      <span class="info-value">{{ contract.grace_period_days }} يوم / days</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">غرامة التأخير / Late Fee</span>
+      <span class="info-value">{{ contract.late_fee_percentage }}%</span>
+    </div>
+  </div>
+</div>
+
+{#  Payment Schedule  #}
+{% if payment_schedule %}
+<div class="section" style="page-break-before: auto;">
+  <div class="section-title">
+    جدول الدفعات
+    <span class="section-title-ar">/ Payment Schedule</span>
+  </div>
+  <table class="schedule-table">
+    <thead>
+      <tr>
+        <th style="width:6%;">#</th>
+        <th>تاريخ الاستحقاق / Due Date</th>
+        <th>الوصف / Description</th>
+        <th style="text-align:left;">المبلغ / Amount</th>
+        <th>الحالة / Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in payment_schedule %}
+      <tr>
+        <td style="text-align:center;color:var(--text-muted);">{{ loop.index }}</td>
+        <td style="text-align:center;direction:ltr;">{{ item.due_date | date }}</td>
+        <td>{{ item.description }}</td>
+        <td style="text-align:left;direction:ltr;font-weight:600;">{{ item.amount | currency(contract.monthly_rent_currency) }}</td>
+        <td style="text-align:center;">
+          <span class="status-badge status-{{ item.status | lower }}">{{ item.status }}</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3" style="font-weight:700;text-align:right;">إجمالي قيمة العقد / Total Contract Value</td>
+        <td style="direction:ltr;font-weight:800;color:var(--brand);">{{ total_contract_value | currency(contract.monthly_rent_currency) }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% endif %}
+
+{#  Terms & Conditions  #}
+<div class="section" style="page-break-before:auto;">
+  <div class="section-title">
+    الشروط والأحكام
+    <span class="section-title-ar">/ Terms &amp; Conditions</span>
+  </div>
+  <div class="terms-box">
+    <div class="terms-item">
+      <span class="terms-num">١.</span>
+      <span class="terms-text">يلتزم المستأجر بدفع مبلغ الإيجار المتفق عليه في مواعيده المحددة وفقاً للجدول الزمني المرفق في هذا العقد. The Lessee undertakes to pay the agreed rent on the specified due dates as per the payment schedule attached.</span>
+    </div>
+    <div class="terms-item">
+      <span class="terms-num">٢.</span>
+      <span class="terms-text">في حال تأخر المستأجر عن السداد بعد انتهاء فترة السماح، يُطبق غرامة تأخير بنسبة {{ contract.late_fee_percentage }}% من قيمة الإيجار الشهري. A late payment fee of {{ contract.late_fee_percentage }}% applies after the grace period.</span>
+    </div>
+    <div class="terms-item">
+      <span class="terms-num">٣.</span>
+      <span class="terms-text">يلتزم المستأجر بالحفاظ على العقار في حالة جيدة وإبلاغ المالك بأي أضرار أو أعطال فور وقوعها. The Lessee must maintain the property in good condition and report any damage immediately.</span>
+    </div>
+    <div class="terms-item">
+      <span class="terms-num">٤.</span>
+      <span class="terms-text">لا يجوز للمستأجر التنازل عن العقد أو تأجير العقار من الباطن دون موافقة خطية مسبقة من المالك. Subletting or contract assignment requires prior written consent from the Lessor.</span>
+    </div>
+    <div class="terms-item">
+      <span class="terms-num">٥.</span>
+      <span class="terms-text">يُرد مبلغ التأمين كاملاً عند انتهاء العقد بعد التحقق من سلامة العقار وخلوه من أي مستحقات. Security deposit refunded upon contract end, subject to property inspection and outstanding dues clearance.</span>
+    </div>
+    {% if contract.notes %}
+    <div class="terms-item">
+      <span class="terms-num">٦.</span>
+      <span class="terms-text">{{ contract.notes }}</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{#  Signatures  #}
+<div class="signatures">
+  <div class="sig-box">
+    <div class="sig-title">توقيع المؤجر / Lessor Signature</div>
+    <div class="sig-line"></div>
+    <div class="sig-name">{{ owner.first_name }} {{ owner.last_name }}</div>
+    <div class="sig-date">التاريخ / Date: _______________</div>
+  </div>
+  <div class="sig-box">
+    <div class="sig-title">توقيع المستأجر / Lessee Signature</div>
+    <div class="sig-line"></div>
+    <div class="sig-name">{{ tenant.first_name }} {{ tenant.last_name }}</div>
+    <div class="sig-date">التاريخ / Date: _______________</div>
+  </div>
+</div>
+
+{#  QR Verification  #}
+<div class="verification-block">
+  {% if qr_uri %}
+  <img class="qr-img" src="{{ qr_uri }}" alt="QR Code"/>
+  {% endif %}
+  <div class="verify-text">
+    <strong>التحقق من صحة الوثيقة / Document Verification</strong>
+    يمكن التحقق من صحة هذا العقد عبر منصة QatariProp. This contract can be verified on the QatariProp platform.<br>
+    رقم التحقق / Verification Code: <span class="verify-code">{{ verification_code }}</span>
+  </div>
+</div>
+
+{% endblock %}

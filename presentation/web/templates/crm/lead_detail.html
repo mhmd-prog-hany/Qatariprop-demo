@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.full_name }} — عميل محتمل{% endblock %}
+{% block page_title %}{{ lead.full_name }}{% endblock %}
+
+{% block head %}
+<style>
+.timeline-item { border-right: 2px solid var(--border); padding-right: 16px; position: relative; }
+.timeline-item::before { content:''; position:absolute; right:-5px; top:6px; width:8px; height:8px; border-radius:50%; background:var(--brand); }
+.score-ring { width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700; }
+.score-cold { background:#e0e7ef; color:#1A3C5E; }
+.score-warm { background:#fef3c7; color:#92400e; }
+.score-hot  { background:#fee2e2; color:#991b1b; }
+.score-vip  { background:linear-gradient(135deg,#6b21a8,#C9A227); color:#fff; }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<a href="/crm/leads" class="btn btn-ghost btn-sm">← قائمة العملاء</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- LEFT: Main info -->
+    <div class="lg:col-span-2 space-y-5">
+
+      <!-- Identity card -->
+      <div class="card p-6">
+        <div class="flex items-start justify-between mb-5">
+          <div>
+            <h2 class="text-xl font-bold">{{ lead.full_name }}</h2>
+            {% if lead.company_name %}<div class="text-muted text-sm">{{ lead.company_name }}</div>{% endif %}
+            <div class="flex flex-wrap gap-2 mt-2">
+              <span class="badge badge-neutral">{{ lead.intent }}</span>
+              <span class="badge badge-neutral">{{ lead.source|replace('_',' ') }}</span>
+              {% if lead.segment %}<span class="badge badge-neutral">{{ lead.segment }}</span>{% endif %}
+              {% if lead.category %}<span class="badge badge-neutral">{{ lead.category }}</span>{% endif %}
+              {% for tag in tags %}<span class="badge badge-brand">{{ tag }}</span>{% endfor %}
+            </div>
+          </div>
+          <div class="score-ring score-{{ lead.temperature }}">{{ lead.score }}</div>
+        </div>
+
+        <!-- Contacts grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+          {% if lead.primary_phone %}
+          <div>
+            <div class="label-text"> هاتف</div>
+            <div class="font-mono">{{ lead.primary_phone }}</div>
+          </div>
+          {% endif %}
+          {% if lead.primary_whatsapp %}
+          <div>
+            <div class="label-text"> واتساب</div>
+            <div class="font-mono">{{ lead.primary_whatsapp }}</div>
+          </div>
+          {% endif %}
+          {% if lead.primary_email %}
+          <div>
+            <div class="label-text"> بريد</div>
+            <div class="text-sm">{{ lead.primary_email }}</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Additional contacts -->
+        {% if contacts %}
+        <details class="mb-4">
+          <summary class="cursor-pointer text-sm text-brand">جهات اتصال إضافية ({{ contacts|length }})</summary>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            {% for c in contacts %}
+            <div class="bg-gray-50 rounded p-2 text-sm">
+              <span class="badge badge-neutral mr-1">{{ c.contact_type }}</span>
+              {{ c.value }}
+              {% if c.label %}<span class="text-muted text-xs">({{ c.label }})</span>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </details>
+        {% endif %}
+
+        <!-- Requirements -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 border-t border-color pt-4 mt-4">
+          <div>
+            <div class="label-text">الميزانية</div>
+            <div class="font-mono text-sm">
+              {% if lead.budget_min %}{{ '{:,.0f}'.format(lead.budget_min) }}{% else %}—{% endif %}
+              —
+              {% if lead.budget_max %}{{ '{:,.0f}'.format(lead.budget_max) }}{% else %}—{% endif %}
+              ر.ق
+            </div>
+          </div>
+          <div>
+            <div class="label-text">الغرف</div>
+            <div>{{ lead.bedrooms_min or '—' }} – {{ lead.bedrooms_max or '—' }}</div>
+          </div>
+          <div>
+            <div class="label-text">القيمة المتوقعة</div>
+            <div class="font-mono text-sm font-bold text-brand">{{ '{:,.0f}'.format(lead.estimated_deal_value) }} ر.ق</div>
+          </div>
+          <div>
+            <div class="label-text">الاحتمالية</div>
+            <div>{{ lead.probability_pct }}%</div>
+          </div>
+        </div>
+
+        {% if districts or prop_types %}
+        <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-color">
+          {% for d in districts %}<span class="badge badge-neutral text-xs"> {{ d }}</span>{% endfor %}
+          {% for t in prop_types %}<span class="badge badge-neutral text-xs"> {{ t }}</span>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Quick actions -->
+      <div class="card p-4">
+        <div class="label-text mb-3">إجراءات سريعة</div>
+        <div class="flex flex-wrap gap-2">
+          <!-- Change status -->
+          <form method="post" action="/crm/leads/{{ lead.id }}/status" class="inline">
+            <select name="new_status" class="input input-sm mr-1">
+              {% for s, lbl in [('new','جديد'),('attempting_contact','محاولة تواصل'),('contacted','تم التواصل'),('qualified','مؤهل'),('viewing_scheduled','معاينة مجدولة'),('viewing_completed','معاينة مكتملة'),('proposal_sent','عرض مُرسل'),('negotiation','تفاوض'),('contract_review','مراجعة'),('won','فاز'),('lost','خسارة'),('dormant','خامل')] %}
+              <option value="{{ s }}" {% if lead.status==s %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">تغيير الحالة</button>
+          </form>
+
+          <!-- Record contact -->
+          <form method="post" action="/crm/leads/{{ lead.id }}/contact" class="inline flex gap-1">
+            <select name="channel" class="input input-sm">
+              <option value="call"> مكالمة</option>
+              <option value="whatsapp"> واتساب</option>
+              <option value="email"> إيميل</option>
+              <option value="meeting"> اجتماع</option>
+            </select>
+            <button type="submit" class="btn btn-ghost btn-sm">تسجيل تواصل</button>
+          </form>
+
+          <!-- Rescore -->
+          <button onclick="fetch('/crm/leads/{{ lead.id }}/score',{method:'POST'}).then(r=>r.json()).then(d=>alert('النقاط: '+d.score+' | '+d.temperature))"
+                  class="btn btn-ghost btn-sm"> إعادة حساب النقاط</button>
+
+          <!-- Convert to prospect -->
+          {% if not lead.prospect_id and lead.status not in ['won','lost','archived'] %}
+          <form method="post" action="/crm/leads/{{ lead.id }}/convert" class="inline">
+            <input type="hidden" name="convert_to" value="prospect">
+            <button type="submit" class="btn btn-secondary btn-sm">تحويل لمشترٍ مؤهل ←</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Add note / task quick entry -->
+      <div class="card p-4">
+        <div class="label-text mb-3">إضافة ملاحظة</div>
+        <form method="post" action="/crm/leads/{{ lead.id }}/note" class="flex gap-2">
+          <input name="note_text" placeholder="اكتب ملاحظتك هنا…" class="input flex-1" required>
+          <button type="submit" class="btn btn-primary btn-sm">إضافة</button>
+        </form>
+      </div>
+
+      <!-- Timeline (16G) -->
+      <div class="card p-5" id="timeline">
+        <h3 class="font-semibold mb-4">الجدول الزمني — 360°</h3>
+        {% if not timeline %}
+        <div class="text-center text-muted py-6">لا توجد أنشطة بعد</div>
+        {% endif %}
+        <div class="space-y-4">
+          {% for act in timeline %}
+          <div class="timeline-item pb-4">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="badge badge-neutral text-xs mr-1">
+                  {% set icons = {'call':'','whatsapp':'','email':'','meeting':'','note':'','viewing':'','status_change':'','document':'','conversion':'','system':'','property_interest':''} %}
+                  {{ icons.get(act.activity_type, '•') }} {{ act.activity_type|replace('_',' ') }}
+                </span>
+                {% if act.direction %}<span class="text-xs text-muted">({{ act.direction }})</span>{% endif %}
+                <div class="font-medium text-sm mt-1">{{ act.subject }}</div>
+                {% if act.body %}<div class="text-sm text-muted mt-1">{{ act.body }}</div>{% endif %}
+                {% if act.outcome %}<div class="text-xs text-success mt-1">النتيجة: {{ act.outcome }}</div>{% endif %}
+              </div>
+              <div class="text-xs text-muted whitespace-nowrap mr-3">{{ act.occurred_at.strftime('%Y/%m/%d %H:%M') }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Sidebar info -->
+    <div class="space-y-5">
+
+      <!-- Status & Score -->
+      <div class="card p-4">
+        <div class="label-text mb-2">الحالة الحالية</div>
+        <div class="text-lg font-bold text-brand mb-3">
+          {% set st = {'new':' جديد','attempting_contact':' محاولة تواصل','contacted':' تم التواصل','qualified':' مؤهل','viewing_scheduled':' معاينة مجدولة','viewing_completed':' معاينة مكتملة','proposal_sent':' عرض مُرسل','negotiation':' تفاوض','contract_review':' مراجعة العقد','won':' فاز','lost':' خسارة','dormant':' خامل','archived':' مؤرشف'} %}
+          {{ st.get(lead.status, lead.status) }}
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <div class="label-text">المحاولات</div>
+            <div class="font-bold">{{ lead.contact_attempts }}</div>
+          </div>
+          <div>
+            <div class="label-text">آخر تواصل</div>
+            <div>{% if lead.last_contacted_at %}{{ lead.last_contacted_at.strftime('%m/%d') }}{% else %}—{% endif %}</div>
+          </div>
+          <div>
+            <div class="label-text">الأولوية</div>
+            <div class="badge badge-neutral">{{ lead.priority }}</div>
+          </div>
+          <div>
+            <div class="label-text">الجودة</div>
+            <div class="font-bold text-brand">{{ lead.quality_grade }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score history -->
+      {% if score_history %}
+      <div class="card p-4">
+        <div class="label-text mb-2">تاريخ النقاط</div>
+        <div class="space-y-2">
+          {% for e in score_history[:5] %}
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-muted text-xs">{{ e.created_at.strftime('%m/%d %H:%M') }}</span>
+            <span>{{ e.score_before }} → <strong>{{ e.score_after }}</strong></span>
+            <span class="badge badge-neutral text-xs">{{ e.temperature_after }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Tasks -->
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div class="label-text">المهام ({{ tasks|length }})</div>
+          <a href="/crm/tasks/new?lead_id={{ lead.id }}" class="text-xs text-brand">+ مهمة</a>
+        </div>
+        {% if not tasks %}<div class="text-muted text-sm">لا توجد مهام</div>{% endif %}
+        {% for task in tasks[:5] %}
+        <div class="flex items-center gap-2 mb-2">
+          <form method="post" action="/crm/tasks/{{ task.id }}/complete" class="inline">
+            <button type="submit" class="w-4 h-4 border border-gray-300 rounded {% if task.status=='completed' %}bg-success{% endif %}"></button>
+          </form>
+          <div class="flex-1">
+            <div class="text-sm {% if task.status=='completed' %}line-through text-muted{% endif %}">{{ task.title }}</div>
+            <div class="text-xs text-muted">{{ task.task_type }} · {{ task.priority }}</div>
+          </div>
+          {% if task.due_at %}
+          <div class="text-xs {% if task.is_sla_breached %}text-danger font-bold{% else %}text-muted{% endif %}">
+            {{ task.due_at.strftime('%m/%d') }}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- AI insights (16M) -->
+      {% if lead.ai_summary or lead.ai_next_action %}
+      <div class="card p-4" style="border-left:3px solid var(--gold)">
+        <div class="label-text mb-2"> رؤى الذكاء الاصطناعي</div>
+        {% if lead.ai_summary %}<div class="text-sm mb-2">{{ lead.ai_summary }}</div>{% endif %}
+        {% if lead.ai_next_action %}<div class="text-sm text-brand font-medium">التالي: {{ lead.ai_next_action }}</div>{% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Prospect link -->
+      {% if lead.prospect_id %}
+      <div class="card p-4">
+        <div class="label-text mb-2">المشتري المؤهل</div>
+        <a href="/crm/prospects/{{ lead.prospect_id }}" class="btn btn-ghost btn-sm w-full">
+          عرض رحلة المشتري ←
+        </a>
+      </div>
+      {% endif %}
+
+      <!-- Audit trail -->
+      <div class="card p-4">
+        <div class="label-text mb-2">سجل التدقيق</div>
+        {% for a in audit_trail[:6] %}
+        <div class="text-xs text-muted mb-1">
+          {{ a.occurred_at.strftime('%m/%d %H:%M') }} — {{ a.action }} — {{ a.change_summary or a.entity_type }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

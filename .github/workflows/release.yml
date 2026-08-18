@@ -1,0 +1,139 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# QatariProp — Release Workflow
+#
+# يُشغَّل عند إنشاء Git Tag بصيغة v*.*.* (مثال: v2.1.0)
+# يبني Desktop artifacts للـ 3 منصات ثم ينشئ GitHub Release تلقائياً
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+jobs:
+  # ── Build Frontend ────────────────────────────────────────────────────────
+  build-frontend:
+    name: Build Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-ui-shadcn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web-ui-shadcn/package-lock.json
+      - run: npm ci --prefer-offline
+      - run: npm run build
+        env:
+          NODE_ENV: production
+          VITE_APP_VERSION: ${{ github.ref_name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: web-ui-shadcn/dist/
+
+  # ── Build Desktop (matrix 3 OS) ───────────────────────────────────────────
+  build-desktop:
+    name: Desktop — ${{ matrix.os }}
+    needs: build-frontend
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: QatariProp-linux-x64
+            ext: ""
+          - os: macos-latest
+            artifact: QatariProp-macos-x64
+            ext: ""
+          - os: windows-latest
+            artifact: QatariProp-windows-x64
+            ext: ".exe"
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: web-ui-shadcn/dist/
+      - run: pip install -r requirements.txt pyinstaller
+      - name: PyInstaller build
+        shell: bash
+        run: |
+          pyinstaller \
+            --onedir \
+            --name "QatariProp" \
+            --add-data "web-ui-shadcn/dist${GITHUB_PATH:+:}web-ui-shadcn/dist" \
+            --add-data "presentation/templates${GITHUB_PATH:+:}presentation/templates" \
+            --add-data "presentation/static${GITHUB_PATH:+:}presentation/static" \
+            --hidden-import=psycopg2 \
+            --hidden-import=uvicorn.logging \
+            --hidden-import=uvicorn.loops.auto \
+            --hidden-import=uvicorn.protocols.http.auto \
+            web_main.py
+      - name: Archive build
+        shell: bash
+        run: |
+          cd dist
+          if [[ "${{ matrix.os }}" == "windows-latest" ]]; then
+            7z a ../${{ matrix.artifact }}.zip QatariProp/
+          else
+            tar -czf ../${{ matrix.artifact }}.tar.gz QatariProp/
+          fi
+          cd ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ${{ matrix.artifact }}.zip
+            ${{ matrix.artifact }}.tar.gz
+          if-no-files-found: warn
+
+  # ── GitHub Release ────────────────────────────────────────────────────────
+  github-release:
+    name: GitHub Release
+    needs: build-desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: QatariProp ${{ github.ref_name }}
+          body: |
+            ## QatariProp ${{ github.ref_name }}
+
+            ### التنزيلات
+            | النظام | الملف |
+            |--------|-------|
+            | Linux (x64)   | `QatariProp-linux-x64.tar.gz`   |
+            | macOS (x64)   | `QatariProp-macos-x64.tar.gz`   |
+            | Windows (x64) | `QatariProp-windows-x64.zip`    |
+
+            ### تغييرات هذا الإصدار
+            انظر [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)
+          files: release-assets/**/*
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-rc') || contains(github.ref_name, '-beta') }}

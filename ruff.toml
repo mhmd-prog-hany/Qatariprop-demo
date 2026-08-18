@@ -1,0 +1,59 @@
+# ruff.toml — QatariProp linting configuration
+target-version = "py311"
+line-length = 100
+src = ["."]
+exclude = [
+    ".git",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "*.egg-info",
+    "infrastructure/database/migrations/versions/",
+    "htmlcov",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".ruff_cache",
+]
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "UP",   # pyupgrade
+    "RUF",  # Ruff-specific rules
+    "N",    # pep8-naming
+    "SIM",  # flake8-simplify
+]
+ignore = [
+    "E501",
+    "B008",
+    "B904",
+    "N806",
+    "N815",
+    "UP007",
+    "RUF012",
+]
+
+[lint.isort]
+force-single-line = false
+combine-as-imports = true
+known-first-party = [
+    "domain",
+    "application",
+    "infrastructure",
+    "presentation",
+    "scripts",
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["S101", "ANN", "D"]
+"scripts/*" = ["T201"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"

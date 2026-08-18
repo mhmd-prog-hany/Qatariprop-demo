@@ -1,0 +1,881 @@
+{% extends "base.html" %}
+
+{% block title %}مستودع الوثائق{% endblock %}
+{% block page_title %}
+<span>مستودع الوثائق</span>
+<span style="color:var(--text-muted);font-weight:400;font-size:0.8125rem;margin-right:8px;">Document Vault</span>
+{% endblock %}
+
+{% block head %}
+<style>
+/*  Document Vault Styles  */
+.vault-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Sidebar filter panel */
+.vault-sidebar {
+  position: sticky;
+  top: calc(var(--header-h) + 1.5rem);
+}
+
+.filter-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.filter-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 16px;
+  font-size: 0.84375rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all var(--t);
+  border-left: 3px solid transparent;
+}
+.filter-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.filter-item.active {
+  background: var(--bg-active);
+  color: var(--brand);
+  border-left-color: var(--brand);
+  font-weight: 600;
+}
+.filter-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+.filter-item.active .filter-count {
+  background: rgba(139,26,26,0.1);
+  color: var(--brand);
+}
+
+/* Storage bar */
+.storage-bar-outer {
+  height: 6px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.storage-bar-inner {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand) 0%, #e96767 100%);
+  border-radius: 999px;
+  transition: width 0.6s ease;
+}
+
+/* Document grid */
+.doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+/* Document card */
+.doc-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  transition: all var(--t);
+  cursor: pointer;
+  position: relative;
+  group: true;
+}
+.doc-card:hover {
+  border-color: var(--brand);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.doc-card-thumb {
+  height: 130px;
+  background: var(--bg-subtle, #f8f9fb);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+.doc-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.doc-card-thumb .doc-type-icon {
+  font-size: 2.5rem;
+  opacity: 0.35;
+}
+
+/* Category ribbon */
+.doc-cat-ribbon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.55);
+  color: white;
+  backdrop-filter: blur(4px);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.doc-card-actions {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--t);
+}
+.doc-card:hover .doc-card-actions { opacity: 1; }
+
+.doc-action-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(0,0,0,0.55);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  transition: background var(--t);
+  text-decoration: none;
+  font-size: 0.75rem;
+}
+.doc-action-btn:hover { background: rgba(0,0,0,0.8); }
+.doc-action-btn.danger:hover { background: rgba(220,38,38,0.8); }
+
+.doc-card-body {
+  padding: 10px 12px;
+}
+.doc-card-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.doc-card-meta {
+  font-size: 0.71875rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Upload Drop Zone */
+.upload-zone {
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--t-md);
+  background: var(--bg-card);
+  position: relative;
+}
+.upload-zone:hover,
+.upload-zone.drag-over {
+  border-color: var(--brand);
+  background: var(--brand-subtle, #fdf4f4);
+}
+.upload-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+/* Lightbox */
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(6px);
+}
+.lightbox-overlay.open { display: flex; }
+.lightbox-content {
+  max-width: 90vw;
+  max-height: 90vh;
+  position: relative;
+}
+.lightbox-content img {
+  max-width: 90vw;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+}
+.lightbox-close {
+  position: absolute;
+  top: -40px;
+  right: 0;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: white;
+  border-radius: 999px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* PDF preview iframe */
+.pdf-preview-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.pdf-preview-modal.open { display: flex; }
+.pdf-preview-inner {
+  width: min(900px, 95vw);
+  height: 90vh;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.pdf-preview-bar {
+  padding: 10px 16px;
+  background: #1e293b;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.pdf-preview-iframe {
+  flex: 1;
+  border: none;
+  width: 100%;
+}
+
+/* Upload modal */
+.upload-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 900;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3rem 1rem;
+  backdrop-filter: blur(3px);
+}
+.upload-modal-overlay.open { display: flex; }
+.upload-modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  width: min(580px, 100%);
+  box-shadow: var(--shadow-xl);
+  animation: scaleIn 0.2s ease;
+  overflow: hidden;
+}
+.upload-modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.upload-modal-body { padding: 20px 24px; }
+.upload-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Upload progress */
+.upload-progress-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 8px;
+  display: none;
+}
+.upload-progress-bar.show { display: block; }
+.upload-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--brand), #e96767);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+  width: 0%;
+}
+
+/* File type color codes */
+.doc-thumb-pdf  { background: linear-gradient(135deg, #fee2e2, #fecaca); }
+.doc-thumb-img  { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
+.doc-thumb-docx { background: linear-gradient(135deg, #dbeafe, #bfdbfe); }
+.doc-thumb-xlsx { background: linear-gradient(135deg, #dcfce7, #bbf7d0); }
+.doc-thumb-other{ background: linear-gradient(135deg, #f1f5f9, #e2e8f0); }
+
+/* Pagination */
+.pagination { display: flex; align-items: center; gap: 6px; }
+.pg-btn {
+  min-width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.84375rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--t);
+}
+.pg-btn:hover { background: var(--bg-hover); }
+.pg-btn.active { background: var(--brand); color: white; border-color: var(--brand); }
+.pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<button onclick="openUploadModal()" class="btn btn-primary">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+  </svg>
+  رفع وثيقة
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="vault-layout">
+
+  <!--  Left: Filter Sidebar  -->
+  <aside class="vault-sidebar">
+
+    <!-- Storage usage -->
+    <div class="card" style="padding:16px;margin-bottom:1rem;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
+        <span style="font-size:0.8125rem;font-weight:700;color:var(--text-secondary);">مساحة التخزين</span>
+        <span style="font-size:0.75rem;color:var(--text-muted);">{{ stats.total_human }}</span>
+      </div>
+      <div class="storage-bar-outer">
+        <div class="storage-bar-inner" style="width:{{ [stats.total_bytes / 10485760 * 100, 100] | min | int }}%;"></div>
+      </div>
+      <div style="margin-top:8px;display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);">
+        <span>{{ stats.total_count }} وثيقة</span>
+        <span>/ 10 GB</span>
+      </div>
+    </div>
+
+    <!-- Category filters -->
+    <div class="filter-card">
+      <div class="filter-header">التصنيف</div>
+      <a href="/documents" class="filter-item {% if not filter_category %}active{% endif %}">
+        <span>الكل</span>
+        <span class="filter-count">{{ total }}</span>
+      </a>
+      {% set cat_icons = {
+        'contract': '', 'qid': '', 'passport': '',
+        'property_photo': '', 'receipt': '', 'invoice': '',
+        'maintenance_photo': '', 'financial': '', 'legal': '',
+        'generated': '', 'general': '', 'other': ''
+      } %}
+      {% for cat, label in category_labels.items() %}
+      {% set cnt = stats.by_category.get(cat, 0) %}
+      {% if cnt > 0 or filter_category == cat %}
+      <a href="/documents?category={{ cat }}" class="filter-item {% if filter_category == cat %}active{% endif %}">
+        <span>{{ cat_icons.get(cat, '') }} {{ label }}</span>
+        <span class="filter-count">{{ cnt }}</span>
+      </a>
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Quick PDF reports -->
+    <div class="filter-card" style="margin-top:1rem;">
+      <div class="filter-header">تقارير PDF سريعة</div>
+      <a href="/pdf/owner/statement" target="_blank" class="filter-item">
+        <span> كشف الملاك</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+      <a href="/pdf/maintenance/report" target="_blank" class="filter-item">
+        <span> تقرير الصيانة</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <!--  Right: Document Browser  -->
+  <div>
+
+    <!-- Search bar -->
+    <div class="card" style="padding:12px 16px;margin-bottom:1rem;">
+      <form method="get" action="/documents" style="display:flex;gap:10px;align-items:center;">
+        {% if filter_category %}
+        <input type="hidden" name="category" value="{{ filter_category }}">
+        {% endif %}
+        <div style="flex:1;position:relative;">
+          <svg style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input name="search" class="input" style="padding-right:36px;" placeholder="البحث في الوثائق…" value="{{ filter_search or '' }}">
+        </div>
+        <button type="submit" class="btn btn-secondary">بحث</button>
+        {% if filter_search or filter_category %}
+        <a href="/documents" class="btn btn-ghost">مسح الفلاتر</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- Results header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+      <div>
+        <span style="font-size:0.875rem;font-weight:700;color:var(--text-primary);">
+          {{ total }} وثيقة
+        </span>
+        {% if filter_category %}
+        <span style="font-size:0.8125rem;color:var(--text-muted);margin-right:8px;">
+          في {{ category_labels.get(filter_category, filter_category) }}
+        </span>
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:8px;">
+        <span style="font-size:0.8125rem;color:var(--text-muted);">صفحة {{ page }} / {{ total_pages }}</span>
+      </div>
+    </div>
+
+    <!-- Document grid -->
+    {% if documents %}
+    <div class="doc-grid" id="doc-grid">
+      {% for doc in documents %}
+      <div class="doc-card" data-id="{{ doc.id }}" data-ext="{{ doc.extension }}" data-name="{{ doc.original_name }}">
+
+        <!-- Thumbnail area -->
+        <div class="doc-card-thumb
+          {% if doc.is_pdf %}doc-thumb-pdf
+          {% elif doc.is_image %}doc-thumb-img
+          {% elif doc.extension == 'xlsx' %}doc-thumb-xlsx
+          {% elif doc.extension in ['docx','doc'] %}doc-thumb-docx
+          {% else %}doc-thumb-other{% endif %}">
+
+          {% if doc.is_image and doc.has_preview %}
+            <img src="/documents/{{ doc.id }}/thumbnail" alt="{{ doc.original_name }}" loading="lazy"
+                 onclick="openLightbox('/documents/{{ doc.id }}/view', '{{ doc.original_name }}'); event.stopPropagation();">
+          {% elif doc.is_image %}
+            <img src="/documents/{{ doc.id }}/view" alt="{{ doc.original_name }}" loading="lazy"
+                 onclick="openLightbox('/documents/{{ doc.id }}/view', '{{ doc.original_name }}'); event.stopPropagation();">
+          {% elif doc.is_pdf %}
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"
+                 onclick="openPDFPreview('/documents/{{ doc.id }}/view', '{{ doc.original_name }}'); event.stopPropagation();">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+              <span style="font-size:0.65rem;color:var(--text-muted);font-weight:700;">PDF — انقر للمعاينة</span>
+            </div>
+          {% else %}
+            <div class="doc-type-icon">
+              {% if doc.extension == 'xlsx' %}
+              {% elif doc.extension in ['docx','doc'] %}
+              {% elif doc.extension == 'txt' %}
+              {% else %}{% endif %}
+            </div>
+          {% endif %}
+
+          <!-- Category badge -->
+          <span class="doc-cat-ribbon">{{ category_labels.get(doc.category, doc.category) }}</span>
+
+          <!-- Hover actions -->
+          <div class="doc-card-actions">
+            <a href="/documents/{{ doc.id }}/download"
+               class="doc-action-btn"
+               data-tip="تنزيل"
+               onclick="event.stopPropagation();"
+               title="تنزيل">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+            </a>
+            <form method="post" action="/documents/{{ doc.id }}/delete"
+                  onsubmit="return confirm('هل تريد حذف هذه الوثيقة؟')"
+                  onclick="event.stopPropagation();" style="display:inline;">
+              <button type="submit" class="doc-action-btn danger" title="حذف">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Card body -->
+        <div class="doc-card-body">
+          <div class="doc-card-name" title="{{ doc.original_name }}">{{ doc.original_name }}</div>
+          <div class="doc-card-meta">
+            <span>{{ doc.file_size_human }}</span>
+            <span>{{ doc.created_at }}</span>
+          </div>
+          {% if doc.tags_list %}
+          <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">
+            {% for tag in doc.tags_list[:3] %}
+            <span style="font-size:0.65rem;padding:1px 7px;background:var(--bg-hover);color:var(--text-muted);border-radius:999px;">{{ tag }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div style="display:flex;justify-content:center;margin-top:2rem;">
+      <div class="pagination">
+        {% if page > 1 %}
+        <a href="?page={{ page - 1 }}{% if filter_category %}&category={{ filter_category }}{% endif %}{% if filter_search %}&search={{ filter_search }}{% endif %}" class="pg-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        {% endif %}
+        {% for p in range(1, total_pages + 1) %}
+        {% if p == page or (p >= page - 2 and p <= page + 2) or p == 1 or p == total_pages %}
+        <a href="?page={{ p }}{% if filter_category %}&category={{ filter_category }}{% endif %}{% if filter_search %}&search={{ filter_search }}{% endif %}"
+           class="pg-btn {% if p == page %}active{% endif %}">{{ p }}</a>
+        {% elif p == page - 3 or p == page + 3 %}
+        <span class="pg-btn" style="cursor:default;">…</span>
+        {% endif %}
+        {% endfor %}
+        {% if page < total_pages %}
+        <a href="?page={{ page + 1 }}{% if filter_category %}&category={{ filter_category }}{% endif %}{% if filter_search %}&search={{ filter_search }}{% endif %}" class="pg-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty state -->
+    <div class="card">
+      <div class="empty-state">
+        <div class="empty-state-icon" style="background:var(--brand-subtle,#fdf4f4);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linecap="round">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <h3 style="font-size:1rem;font-weight:700;color:var(--text-primary);margin-bottom:6px;">لا توجد وثائق</h3>
+        <p style="font-size:0.875rem;color:var(--text-muted);max-width:320px;line-height:1.6;">
+          {% if filter_category or filter_search %}
+            لا توجد وثائق تطابق معايير البحث. جرّب تغيير الفلاتر.
+          {% else %}
+            ابدأ برفع أول وثيقة لمنشأتك — عقود، هويات، صور عقارات، فواتير، وأكثر.
+          {% endif %}
+        </p>
+        <button onclick="openUploadModal()" class="btn btn-primary" style="margin-top:1.25rem;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          رفع وثيقة جديدة
+        </button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!--  -->
+<!-- UPLOAD MODAL                                                    -->
+<!--  -->
+<div class="upload-modal-overlay" id="uploadModal">
+  <div class="upload-modal">
+    <div class="upload-modal-header">
+      <div>
+        <div style="font-size:1rem;font-weight:800;color:var(--text-primary);">رفع وثيقة جديدة</div>
+        <div style="font-size:0.8125rem;color:var(--text-muted);margin-top:2px;">PDF, JPG, PNG, WEBP, DOCX, XLSX — حد أقصى 50 MB</div>
+      </div>
+      <button onclick="closeUploadModal()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.25rem;"></button>
+    </div>
+
+    <form id="uploadForm" method="post" action="/documents/upload" enctype="multipart/form-data">
+      <div class="upload-modal-body">
+
+        <!-- Drop zone -->
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.txt" required
+                 onchange="handleFileSelect(this)">
+          <div id="dropContent">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round" style="margin:0 auto 12px;">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p style="font-size:0.9375rem;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">اسحب الملف هنا أو انقر للاختيار</p>
+            <p style="font-size:0.8125rem;color:var(--text-muted);">PDF • JPG • PNG • WEBP • DOCX • XLSX</p>
+          </div>
+          <div id="filePreview" style="display:none;padding:8px 0;">
+            <div style="display:flex;align-items:center;gap:12px;justify-content:center;">
+              <div style="width:44px;height:44px;border-radius:10px;background:var(--brand-subtle,#fdf4f4);display:flex;align-items:center;justify-content:center;font-size:1.5rem;" id="previewIcon"></div>
+              <div style="text-align:right;">
+                <div style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);" id="previewName">—</div>
+                <div style="font-size:0.8125rem;color:var(--text-muted);" id="previewSize">—</div>
+              </div>
+            </div>
+          </div>
+          <div class="upload-progress-bar" id="uploadProgress">
+            <div class="upload-progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <!-- Metadata fields -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;">
+          <div>
+            <label class="label">التصنيف *</label>
+            <select name="category" class="input" id="categorySelect">
+              {% for cat, label in category_labels.items() %}
+              <option value="{{ cat }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="label">الوسوم (Tags)</label>
+            <input name="tags" class="input" placeholder="عقد، إيجار، 2026 …">
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label class="label">وصف الوثيقة</label>
+          <textarea name="description" class="input" rows="2" placeholder="وصف اختياري للوثيقة…" style="resize:vertical;"></textarea>
+        </div>
+
+        <div style="margin-top:12px;display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" name="is_private" id="isPrivate" value="true" style="width:16px;height:16px;accent-color:var(--brand);">
+          <label for="isPrivate" style="font-size:0.8125rem;color:var(--text-secondary);cursor:pointer;">وثيقة خاصة (لا تظهر للمستأجرين)</label>
+        </div>
+      </div>
+
+      <div class="upload-modal-footer">
+        <button type="button" onclick="closeUploadModal()" class="btn btn-secondary">إلغاء</button>
+        <button type="submit" class="btn btn-primary" id="uploadSubmitBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          رفع الوثيقة
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!--  -->
+<!-- IMAGE LIGHTBOX                                                  -->
+<!--  -->
+<div class="lightbox-overlay" id="lightbox" onclick="closeLightbox()">
+  <div class="lightbox-content" onclick="event.stopPropagation()">
+    <button class="lightbox-close" onclick="closeLightbox()"></button>
+    <img id="lightboxImg" src="" alt="">
+    <div id="lightboxCaption" style="text-align:center;margin-top:8px;color:rgba(255,255,255,0.7);font-size:0.875rem;"></div>
+  </div>
+</div>
+
+<!--  -->
+<!-- PDF PREVIEW MODAL                                               -->
+<!--  -->
+<div class="pdf-preview-modal" id="pdfModal" onclick="closePDFPreview()">
+  <div class="pdf-preview-inner" onclick="event.stopPropagation()">
+    <div class="pdf-preview-bar">
+      <span id="pdfModalTitle">معاينة الوثيقة</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a id="pdfDownloadBtn" href="#" download style="color:rgba(255,255,255,0.7);font-size:0.8125rem;"> تنزيل</a>
+        <button onclick="closePDFPreview()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;border-radius:6px;padding:3px 10px;cursor:pointer;font-size:0.8125rem;"></button>
+      </div>
+    </div>
+    <iframe id="pdfIframe" class="pdf-preview-iframe" src=""></iframe>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+//  Upload Modal 
+function openUploadModal() {
+  document.getElementById('uploadModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeUploadModal() {
+  document.getElementById('uploadModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.getElementById('uploadModal').addEventListener('click', function(e) {
+  if (e.target === this) closeUploadModal();
+});
+
+//  File Selection 
+function handleFileSelect(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const icons = { pdf: '', jpg: '', jpeg: '', png: '', webp: '',
+                  docx: '', doc: '', xlsx: '', txt: '' };
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  document.getElementById('dropContent').style.display = 'none';
+  document.getElementById('filePreview').style.display = 'block';
+  document.getElementById('previewIcon').textContent = icons[ext] || '';
+  document.getElementById('previewName').textContent = file.name;
+  document.getElementById('previewSize').textContent = formatBytes(file.size);
+
+  // Auto-suggest category
+  const catMap = { pdf: 'general', jpg: 'property_photo', jpeg: 'property_photo',
+                   png: 'property_photo', webp: 'property_photo' };
+  if (catMap[ext]) document.getElementById('categorySelect').value = catMap[ext];
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+//  Drag & Drop 
+const dropZone = document.getElementById('dropZone');
+['dragenter', 'dragover'].forEach(e => {
+  dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.add('drag-over'); });
+});
+['dragleave', 'drop'].forEach(e => {
+  dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.remove('drag-over'); });
+});
+dropZone.addEventListener('drop', ev => {
+  const files = ev.dataTransfer.files;
+  if (files.length) {
+    document.getElementById('fileInput').files = files;
+    handleFileSelect(document.getElementById('fileInput'));
+  }
+});
+
+//  Upload with progress 
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+  const btn = document.getElementById('uploadSubmitBtn');
+  const bar = document.getElementById('uploadProgress');
+  const fill = document.getElementById('progressFill');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="htmx-indicator" style="display:inline;">↑</span> جاري الرفع…';
+  bar.classList.add('show');
+
+  // Simulate progress (real progress needs XHR)
+  let pct = 0;
+  const interval = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 15, 90);
+    fill.style.width = pct + '%';
+  }, 200);
+
+  // Use XHR for real tracking
+  e.preventDefault();
+  const formData = new FormData(this);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/documents/upload', true);
+
+  xhr.upload.onprogress = function(ev) {
+    if (ev.lengthComputable) {
+      clearInterval(interval);
+      const real = (ev.loaded / ev.total * 100).toFixed(0);
+      fill.style.width = real + '%';
+    }
+  };
+
+  xhr.onload = function() {
+    fill.style.width = '100%';
+    clearInterval(interval);
+    setTimeout(() => {
+      closeUploadModal();
+      window.location.reload();
+    }, 400);
+  };
+
+  xhr.onerror = function() {
+    clearInterval(interval);
+    btn.disabled = false;
+    btn.innerHTML = 'خطأ — حاول مجدداً';
+    bar.classList.remove('show');
+  };
+
+  xhr.send(formData);
+});
+
+//  Image Lightbox 
+function openLightbox(src, name) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxCaption').textContent = name;
+  document.getElementById('lightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+  document.getElementById('lightboxImg').src = '';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeLightbox(); closePDFPreview(); closeUploadModal(); }
+});
+
+//  PDF Preview 
+function openPDFPreview(src, name) {
+  document.getElementById('pdfIframe').src = src;
+  document.getElementById('pdfModalTitle').textContent = name;
+  document.getElementById('pdfDownloadBtn').href = src.replace('/view', '/download');
+  document.getElementById('pdfModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closePDFPreview() {
+  document.getElementById('pdfModal').classList.remove('open');
+  document.getElementById('pdfIframe').src = '';
+  document.body.style.overflow = '';
+}
+</script>
+{% endblock %}

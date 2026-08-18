@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Project-specific component classes can be layered here using @layer,
+ * the same way the previous CDN setup allowed inline <script> config.
+ * Anything already defined as plain CSS in base.html's <style> block
+ * (badges, KPI cards, the design-token --variables, etc.) is intentionally
+ * left untouched — it doesn't depend on the Tailwind CDN and keeps working
+ * unchanged after this migration.
+ */

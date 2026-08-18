@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}إدارة الوسطاء{% endblock %}
+{% block page_title %}إدارة الوسطاء{% endblock %}
+
+{% block header_actions %}
+<a href="/commissions/agents/new" class="btn btn-primary btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  إضافة وسيط
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="overflow:hidden;">
+  {% if agents %}
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr><th>الوسيط</th><th>الهاتف</th><th>البريد</th><th>نسبة العمولة</th><th>الحالة</th><th style="width:80px;"></th></tr>
+      </thead>
+      <tbody>
+        {% for a in agents %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="avatar" style="width:32px;height:32px;font-size:0.75rem;background:linear-gradient(135deg,#1A3C5E,#0f2033);">{{ a.name[0]|upper }}</div>
+              <div>
+                <a href="/commissions/agents/{{ a.id }}" style="font-weight:600;color:var(--text-primary);text-decoration:none;">{{ a.name }}</a>
+                {% if a.agency_name %}<div style="font-size:0.72rem;color:var(--text-muted);">{{ a.agency_name }}</div>{% endif %}
+              </div>
+            </div>
+          </td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ a.phone or '—' }}</td>
+          <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ a.email or '—' }}</td>
+          <td>
+            <span style="font-weight:700;color:var(--text-primary);">{{ a.commission_rate or 0 }}%</span>
+          </td>
+          <td>
+            <span class="badge {% if a.is_active %}badge-active{% else %}badge-inactive{% endif %}">
+              <span class="badge-dot"></span>{{ 'نشط' if a.is_active else 'غير نشط' }}
+            </span>
+          </td>
+          <td>
+            <div class="table-actions">
+              <a href="/commissions/agents/{{ a.id }}/edit" class="btn btn-ghost btn-icon btn-sm" data-tip="تعديل">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="5"/><path d="M3 21v-2a7 7 0 0114 0v2"/></svg></div>
+    <div class="empty-state-title">لا يوجد وسطاء بعد</div>
+    <div class="empty-state-desc">أضف وسطاءك وابدأ بتتبع عمولاتهم</div>
+    <a href="/commissions/agents/new" class="btn btn-primary">+ إضافة وسيط</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

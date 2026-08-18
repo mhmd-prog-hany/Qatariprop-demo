@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}الفنيون{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> إدارة الفنيين</h1>
+    <p class="page-subtitle">تتبع أعباء العمل والإنتاجية وتقييمات الأداء</p>
+  </div>
+  <button onclick="document.getElementById('newTechModal').style.display='flex'" class="btn btn-primary">+ فني جديد</button>
+</div>
+
+{% if technicians %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px;">
+  {% for t in technicians %}
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:var(--brand-subtle);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--brand);font-size:1.1rem;">
+        {{ t.full_name[0]|upper }}
+      </div>
+      <div>
+        <div style="font-weight:600;">{{ t.full_name }}</div>
+        <div style="font-size:0.8rem;color:var(--text-muted);">{{ t.specialization }}</div>
+      </div>
+      <span class="badge badge-{{ 'success' if t.availability_status == 'available' else ('warning' if t.availability_status == 'busy' else 'ghost') }}" style="margin-right:auto;">
+        {{ {'available':'متاح','busy':'مشغول','off':'إجازة'}.get(t.availability_status, t.availability_status) }}
+      </span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.8rem;">
+      <div style="padding:6px;background:var(--bg-card-2);border-radius:var(--r-sm);text-align:center;">
+        <div style="font-weight:600;">{{ t.current_workload }}/{{ t.max_concurrent_jobs }}</div>
+        <div style="color:var(--text-muted);font-size:0.7rem;">عبء العمل</div>
+      </div>
+      <div style="padding:6px;background:var(--bg-card-2);border-radius:var(--r-sm);text-align:center;">
+        <div style="font-weight:600;">{{ t.completed_jobs }}</div>
+        <div style="color:var(--text-muted);font-size:0.7rem;">منجز</div>
+      </div>
+    </div>
+    {% if t.rating %}
+    <div style="margin-top:8px;font-size:0.8rem;color:var(--warning);">
+      {% for i in range(t.rating|int) %}{% endfor %}
+      <span style="color:var(--text-muted);">({{ t.rating }})</span>
+    </div>
+    {% endif %}
+    {% if t.phone %}
+    <div style="margin-top:8px;font-size:0.75rem;color:var(--text-muted);"> {{ t.phone }}</div>
+    {% endif %}
+    <!-- Workload progress bar -->
+    <div style="margin-top:10px;height:4px;background:var(--border);border-radius:2px;">
+      <div style="width:{{ [(t.current_workload / t.max_concurrent_jobs * 100)|int, 100]|min }}%;height:100%;background:{% if t.current_workload >= t.max_concurrent_jobs %}var(--danger){% elif t.current_workload > t.max_concurrent_jobs * 0.7 %}var(--warning){% else %}var(--success){% endif %};border-radius:2px;"></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:50px;">
+  <div style="font-size:2.5rem;margin-bottom:12px;"></div>
+  <h3>لا يوجد فنيون مسجلون</h3>
+  <button onclick="document.getElementById('newTechModal').style.display='flex'" class="btn btn-primary" style="margin-top:16px;">+ إضافة فني</button>
+</div>
+{% endif %}
+
+<!-- New Technician Modal -->
+<div id="newTechModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div class="card" style="width:440px;max-width:100%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h3 style="margin:0;">إضافة فني جديد</h3>
+      <button onclick="document.getElementById('newTechModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;">×</button>
+    </div>
+    <form method="post" action="/maintenance-ops/technicians/new">
+      <div class="form-group">
+        <label class="form-label">الاسم الكامل *</label>
+        <input type="text" name="full_name" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">التخصص *</label>
+        <select name="specialization" class="form-control">
+          {% for s in ['plumbing','electrical','hvac','carpentry','painting','general','it_systems','elevator','fire_safety','pest_control'] %}
+          <option value="{{ s }}">{{ s.replace('_',' ').title() }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label">رقم الهاتف</label>
+          <input type="text" name="phone" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">الحد الأقصى للمهام</label>
+          <input type="number" name="max_concurrent_jobs" class="form-control" value="5" min="1" max="20">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">إضافة الفني</button>
+        <button type="button" onclick="document.getElementById('newTechModal').style.display='none'" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

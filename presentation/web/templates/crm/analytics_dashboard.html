@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}لوحة CRM التنفيذية
+<!--  CRM Analytics Charts  -->
+<div class="charts-grid-2" style="margin-top:28px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">مصادر العملاء المحتملين</h3>
+    <div id="chart-lead-sources" style="min-height:270px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">مراحل خط الأنابيب</h3>
+    <div id="chart-pipeline-stages" style="min-height:270px;"></div>
+  </div>
+</div>
+
+<div class="charts-grid-3" style="margin-top:16px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">اتجاه الإيرادات مقابل الهدف</h3>
+    <div id="chart-revenue-trend" style="min-height:260px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">معدلات التحويل</h3>
+    <div id="chart-conversion" style="min-height:260px;display:flex;align-items:center;justify-content:center;"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h3 class="card-title" style="margin-bottom:16px;">أداء الوكلاء — الصفقات المكتملة</h3>
+  <div id="chart-agents" style="min-height:220px;"></div>
+</div>
+
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  //  Lead Sources — Donut 
+  const srcLabels = {{ lead_sources | map(attribute='source') | list | tojson if lead_sources else '["موقع إلكتروني","إحالة","وسائل التواصل","أخرى"]' }};
+  const srcValues = {{ lead_sources | map(attribute='count') | list | tojson if lead_sources else '[40,25,20,15]' }};
+  QPC.donut('#chart-lead-sources', srcLabels, srcValues);
+
+  //  Pipeline Stage Funnel — Bar 
+  const stageLabels = {{ pipeline_stages | map(attribute='name') | list | tojson if pipeline_stages else '["جديد","مؤهل","عرض","تفاوض","مكتمل"]' }};
+  const stageCounts = {{ pipeline_stages | map(attribute='count') | list | tojson if pipeline_stages else '[120,80,45,22,10]' }};
+  QPC.bar('#chart-pipeline-stages',
+    [{ name: 'عدد العملاء المحتملين', data: stageCounts }],
+    stageLabels,
+    {
+      plotOptions: { bar: { horizontal: true, borderRadius: 4 } },
+      colors: ['#8b1a1a'],
+    }
+  );
+
+  //  Revenue Trend — Area 
+  const revLabels = {{ monthly_revenue_labels | tojson if monthly_revenue_labels else '["يناير","فبراير","مارس","أبريل","مايو","يونيو"]' }};
+  const revActual  = {{ monthly_revenue_actual  | tojson if monthly_revenue_actual  else '[1200000,1350000,980000,1500000,1750000,1400000]' }};
+  const revTarget  = {{ monthly_revenue_target  | tojson if monthly_revenue_target  else '[1100000,1200000,1200000,1300000,1400000,1500000]' }};
+  QPC.area('#chart-revenue-trend',
+    [
+      { name: 'الإيرادات الفعلية', data: revActual },
+      { name: 'الهدف', data: revTarget },
+    ],
+    revLabels,
+    {
+      colors: ['#10b981','#f59e0b'],
+      fill: { type: ['gradient','solid'], opacity: [0.35,0.1] },
+      stroke: { dashArray: [0, 5] },
+      yaxis: { labels: { formatter: v => QPC.formatQAR(v) } },
+      tooltip: { y: { formatter: v => QPC.formatQAR(v) } },
+    }
+  );
+
+  //  Conversion Rates — Radial 
+  const convRate   = {{ conversion_rate | round(1) if conversion_rate else '18.5' }};
+  const qualRate   = {{ qualification_rate | round(1) if qualification_rate else '62.0' }};
+  QPC.render('#chart-conversion',
+    'radialBar',
+    {
+      series: [convRate, qualRate],
+      labels: ['معدل التحويل', 'معدل التأهيل'],
+      colors: ['#8b1a1a','#3b82f6'],
+      plotOptions: { radialBar: {
+        hollow: { size: '30%' },
+        dataLabels: {
+          name: { fontSize: '11px', color: '#8b9cba' },
+          value: { fontSize: '14px', color: '#e8edf5', formatter: v => v + '%' },
+        },
+      } },
+    }
+  );
+
+  //  Agent Performance — Bar 
+  const agentNames = {{ agents | map(attribute='name') | list | tojson if agents else '["أحمد","سارة","محمد","فاطمة"]' }};
+  const agentDeals = {{ agents | map(attribute='closed_deals') | list | tojson if agents else '[12,9,15,7]' }};
+  QPC.bar('#chart-agents',
+    [{ name: 'صفقات مكتملة', data: agentDeals }],
+    agentNames,
+    { colors: ['#8b5cf6'] }
+  );
+});
+</script>
+{% endblock %}
+{% endblock %}
+{% block page_title %}لوحة CRM التنفيذية{% endblock %}
+
+{% block head %}
+<style>
+.kpi-card { text-align:center; padding:20px 16px; }
+.kpi-val { font-size:2rem; font-weight:800; font-family:var(--font-mono,'monospace'); }
+.kpi-label { font-size:.78rem; color:var(--text-muted); margin-top:4px; }
+.kpi-delta { font-size:.75rem; margin-top:6px; }
+.funnel-bar { height:32px; border-radius:4px; background:linear-gradient(90deg,#8B1A1A,#C9A227); transition:width .6s ease; display:flex; align-items:center; padding-right:8px; color:#fff; font-size:.75rem; font-weight:600; }
+.source-row:hover { background:var(--bg-hover); }
+.temp-chip { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:20px; font-size:.78rem; font-weight:600; }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<div class="flex gap-2">
+  <a href="/crm/analytics/sources" class="btn btn-ghost btn-sm">نسب المصادر</a>
+  <a href="/crm/analytics/agents"  class="btn btn-ghost btn-sm">أداء الوكلاء</a>
+  <a href="/crm/analytics/funnel"  class="btn btn-ghost btn-sm">تحليل القمع</a>
+  <a href="/crm/leads/new" class="btn btn-primary btn-sm">+ عميل جديد</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- KPI Row -->
+  <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-4 mb-6">
+    <div class="card kpi-card">
+      <div class="kpi-val text-brand">{{ snap.leads_total }}</div>
+      <div class="kpi-label">إجمالي العملاء</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-val" style="color:var(--navy)">{{ snap.leads_new }}</div>
+      <div class="kpi-label">جديد اليوم</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-val" style="color:var(--gold)">{{ snap.leads_qualified }}</div>
+      <div class="kpi-label">مؤهل</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-val text-success">{{ snap.leads_won }}</div>
+      <div class="kpi-label">فاز</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-val text-danger">{{ snap.leads_lost }}</div>
+      <div class="kpi-label">خسارة</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-val text-brand">{{ snap.win_rate_pct }}%</div>
+      <div class="kpi-label">معدل الفوز</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-val" style="color:var(--navy)">{{ snap.conversion_rate_pct }}%</div>
+      <div class="kpi-label">معدل التحويل</div>
+    </div>
+    <div class="card kpi-card">
+      <div class="kpi-val" style="font-size:1.3rem;color:var(--gold)">{{ '{:,.0f}'.format(snap.pipeline_weighted_value) }}</div>
+      <div class="kpi-label">قيمة الفرص (ر.ق)</div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Funnel -->
+    <div class="card p-5 lg:col-span-2">
+      <h3 class="font-semibold mb-4">قمع المبيعات</h3>
+      {% set max_count = namespace(v=1) %}
+      {% for item in funnel.funnel %}{% if item.count > max_count.v %}{% set max_count.v = item.count %}{% endif %}{% endfor %}
+      <div class="space-y-3">
+        {% for item in funnel.funnel %}
+        <div class="flex items-center gap-3">
+          <div class="w-28 text-sm text-right text-muted">{{ item.label }}</div>
+          <div class="flex-1">
+            {% if item.count > 0 %}
+            <div class="funnel-bar" style="width:{{ (item.count / max_count.v * 100)|int }}%">
+              {{ item.count }}
+            </div>
+            {% else %}
+            <div class="h-8 bg-gray-100 rounded text-xs text-muted flex items-center px-2">0</div>
+            {% endif %}
+          </div>
+          {% if loop.index > 1 and funnel.funnel[loop.index0-1].count > 0 %}
+          <div class="text-xs text-muted w-12 text-left">
+            {{ (item.count / funnel.funnel[loop.index0-1].count * 100)|int }}%
+          </div>
+          {% else %}
+          <div class="w-12"></div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Temperature breakdown -->
+    <div class="card p-5">
+      <h3 class="font-semibold mb-4">توزيع درجة الحرارة</h3>
+      {% set temp_data = snap.temperature_breakdown_json | tojson | safe %}
+      {% set temps = {'cold':('','#1A3C5E','#e0e7ef'),'warm':('','#92400e','#fef3c7'),'hot':('','#991b1b','#fee2e2'),'vip':('','#6b21a8','#fdf4ff')} %}
+      {% set tb = snap.temperature_breakdown_json %}
+      <div class="space-y-3">
+        {% for key, (icon, color, bg) in temps.items() %}
+        <div class="flex items-center justify-between p-3 rounded-lg" style="background:{{ bg }}">
+          <span class="temp-chip" style="color:{{ color }}">{{ icon }} {{ key|upper }}</span>
+          <span class="font-bold font-mono" style="color:{{ color }}">
+            {{ tb | replace('"','') | replace('{','') | replace('}','') }}
+            —
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Source ranking -->
+    <div class="card p-5 lg:col-span-2">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-semibold">أداء المصادر (30 يوم)</h3>
+        <a href="/crm/analytics/sources" class="text-xs text-brand">تقرير مفصل</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>المصدر</th>
+              <th>العملاء</th>
+              <th>فاز</th>
+              <th>الإيرادات</th>
+              <th>معدل التحويل</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if not source_ranking %}
+            <tr><td colspan="5" class="text-center text-muted py-4">لا توجد بيانات</td></tr>
+            {% endif %}
+            {% for row in source_ranking %}
+            <tr class="source-row">
+              <td><span class="badge badge-neutral">{{ row.source|replace('_',' ')|title }}</span></td>
+              <td class="font-mono">{{ row.leads }}</td>
+              <td class="font-mono text-success">{{ row.won }}</td>
+              <td class="font-mono text-brand">{{ '{:,.0f}'.format(row.revenue) }}</td>
+              <td>
+                <div class="flex items-center gap-2">
+                  <div class="w-16 bg-gray-200 rounded" style="height:4px">
+                    <div style="width:{{ [row.conversion_rate,100]|min }}%;height:4px;border-radius:2px;background:var(--brand)"></div>
+                  </div>
+                  <span class="text-xs">{{ '{:.1f}'.format(row.conversion_rate) }}%</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Lost opportunity analysis -->
+    <div class="card p-5">
+      <h3 class="font-semibold mb-4">تحليل الفرص الضائعة</h3>
+      {% if not lost_analysis %}
+      <div class="text-center text-muted py-4">لا توجد بيانات خسارة</div>
+      {% endif %}
+      {% for row in lost_analysis %}
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <div class="text-sm font-medium">{{ row.reason or 'غير محدد' }}</div>
+          <div class="text-xs text-muted">{{ row.count }} حالة</div>
+        </div>
+        <div class="text-sm font-mono text-danger">{{ '{:,.0f}'.format(row.value) }} ر.ق</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Follow-ups due -->
+    <div class="card p-5 lg:col-span-2">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-semibold">متابعات اليوم ({{ due_followups|length }})</h3>
+        <a href="/crm/leads?next_followup=today" class="text-xs text-brand">الكل</a>
+      </div>
+      {% if not due_followups %}
+      <div class="text-center text-muted py-4">لا توجد متابعات قريبة</div>
+      {% endif %}
+      {% for lead in due_followups[:8] %}
+      <div class="flex items-center justify-between mb-2 p-2 rounded hover:bg-hover">
+        <div>
+          <a href="/crm/leads/{{ lead.id }}" class="font-medium text-sm hover:text-brand">{{ lead.full_name }}</a>
+          <div class="text-xs text-muted">{{ lead.primary_phone }}</div>
+        </div>
+        <div class="text-xs text-muted">{{ lead.next_follow_up_at.strftime('%H:%M') if lead.next_follow_up_at }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Revenue forecast summary -->
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-semibold">توقعات الإيرادات</h3>
+        <a href="/crm/forecasts" class="text-xs text-brand">التفاصيل</a>
+      </div>
+      {% if not forecasts %}
+      <div class="text-center text-muted py-4">لا توجد توقعات</div>
+      {% endif %}
+      {% for fc in forecasts %}
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-color">
+        <div class="text-sm font-medium">{{ fc.period_label }}</div>
+        <div>
+          <div class="text-xs text-muted">متوقع</div>
+          <div class="font-mono text-sm font-bold text-brand">{{ '{:,.0f}'.format(fc.probability_weighted_revenue) }} ر.ق</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

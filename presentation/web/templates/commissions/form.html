@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}عمولة جديدة{% endblock %}
+{% block page_title %}إضافة عمولة جديدة{% endblock %}
+
+{% block header_actions %}
+<a href="/commissions" class="btn btn-ghost btn-sm">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+  رجوع
+</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:760px;">
+  <form method="post" action="/commissions/new">
+
+    <!-- Parties -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <div class="form-section-title">أطراف العمولة</div>
+      </div>
+      <div class="form-body">
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="label">الوسيط / الوكيل <span style="color:var(--danger)">*</span></label>
+            <select name="agent_id" class="input" required onchange="loadAgentRule(this.value)">
+              <option value="">— اختر الوسيط —</option>
+              {% for a in agents %}
+              <option value="{{ a.id }}" data-rule="{{ a.commission_rule_id or '' }}">
+                {{ a.name }} <span style="opacity:.6;">({{ a.agent_code }})</span>
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="label">نوع العمولة</label>
+            <select name="commission_type" class="input">
+              {% for t,l in [('contract','عقد إيجار'),('renewal','تجديد عقد'),('referral','إحالة'),('management','إدارة'),('sale','بيع')] %}
+              <option value="{{ t }}">{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calculation -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <div class="form-section-title">حساب العمولة</div>
+      </div>
+      <div class="form-body">
+        <div class="form-grid-2" style="margin-bottom:16px;">
+          <div class="form-field">
+            <label class="label">قاعدة العمولة</label>
+            <select name="rule_id" class="input" id="rule-select" onchange="recalculate()">
+              <option value="">— الافتراضية —</option>
+              {% for r in rules %}
+              <option value="{{ r.id }}"
+                      data-type="{{ r.rule_type }}"
+                      data-pct="{{ r.percentage }}"
+                      data-fixed="{{ r.fixed_amount }}">
+                {{ r.name }} ({% if r.rule_type=='percentage' %}{{ r.percentage }}%{% else %}{{ r.fixed_amount }} ر.ق{% endif %})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="label">القيمة الأساسية (الإيجار السنوي) <span style="color:var(--danger)">*</span></label>
+            <div style="position:relative;">
+              <input type="number" step="0.01" name="base_amount" class="input" required
+                     id="base-amount" placeholder="60000" dir="ltr" style="padding-left:50px;"
+                     oninput="recalculate()" />
+              <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:0.7rem;color:var(--text-muted);font-weight:700;pointer-events:none;">ر.ق</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live preview -->
+        <div style="background:var(--bg-hover);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;">
+          <div style="font-size:0.675rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:16px;display:flex;align-items:center;gap:6px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            معاينة الحساب
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;">
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:16px;">
+              <div style="font-size:0.675rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">إجمالي العمولة</div>
+              <div style="font-size:1.5rem;font-weight:900;color:var(--brand);letter-spacing:-0.03em;" id="calc-gross">0.00</div>
+              <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">ر.ق</div>
+            </div>
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:16px;">
+              <div style="font-size:0.675rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">حصة الوسيط</div>
+              <div style="font-size:1.5rem;font-weight:900;color:var(--success);letter-spacing:-0.03em;" id="calc-agent">0.00</div>
+              <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">ر.ق</div>
+            </div>
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:16px;">
+              <div style="font-size:0.675rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;">حصة الوكالة</div>
+              <div style="font-size:1.5rem;font-weight:900;color:#1A3C5E;letter-spacing:-0.03em;" id="calc-agency">0.00</div>
+              <div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">ر.ق</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dates & Status -->
+    <div class="form-section">
+      <div class="form-section-header">
+        <div class="form-section-title">التفاصيل الإدارية</div>
+      </div>
+      <div class="form-body">
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="label">تاريخ العمولة <span style="color:var(--danger)">*</span></label>
+            <input type="date" name="commission_date" class="input" required value="{{ today }}" />
+          </div>
+          <div class="form-field">
+            <label class="label">تاريخ الاستحقاق</label>
+            <input type="date" name="due_date" class="input" />
+          </div>
+          <div class="form-field">
+            <label class="label">العملة</label>
+            <select name="currency" class="input">
+              {% for c in ['QAR','USD','EUR','SAR','AED'] %}
+              <option value="{{ c }}" {% if c=='QAR' %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="label">الحالة</label>
+            <select name="status" class="input">
+              {% for s,l in [('pending','معلق'),('approved','موافق عليه'),('paid','مدفوع')] %}
+              <option value="{{ s }}">{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-field" style="grid-column:1/-1;">
+            <label class="label">ملاحظات</label>
+            <textarea name="notes" class="input" rows="3" placeholder="أي تفاصيل إضافية..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px;">
+      <a href="/commissions" class="btn btn-ghost">إلغاء</a>
+      <button type="submit" class="btn btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        إضافة العمولة
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function recalculate() {
+  const base = parseFloat(document.getElementById('base-amount').value) || 0;
+  const ruleId = document.getElementById('rule-select').value;
+  if (base <= 0) {
+    ['calc-gross','calc-agent','calc-agency'].forEach(id => document.getElementById(id).textContent = '0.00');
+    return;
+  }
+  try {
+    const r = await fetch(`/commissions/api/calculate?base_amount=${base}&rule_id=${ruleId}`);
+    const d = await r.json();
+    const fmt = v => v.toLocaleString('ar', {minimumFractionDigits:2, maximumFractionDigits:2});
+    document.getElementById('calc-gross').textContent  = fmt(d.gross);
+    document.getElementById('calc-agent').textContent  = fmt(d.agent_amount);
+    document.getElementById('calc-agency').textContent = fmt(d.agency_amount);
+  } catch(e) { console.warn('Recalculate failed:', e); }
+}
+function loadAgentRule(agentId) {
+  const sel = document.querySelector(`[name="agent_id"] option[value="${agentId}"]`);
+  if (sel?.dataset.rule) {
+    document.getElementById('rule-select').value = sel.dataset.rule;
+    recalculate();
+  }
+}
+</script>
+{% endblock %}

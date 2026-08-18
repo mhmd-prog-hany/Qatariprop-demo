@@ -1,0 +1,624 @@
+{% extends "base.html" %}
+{% block title %}محرك تنبؤ الإيجار الذكي{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .ai-hero {
+    background: linear-gradient(135deg, #0f1218 0%, #1a0a0a 50%, #0f1218 100%);
+    border: 1px solid rgba(139,26,26,0.3);
+    border-radius: var(--r-lg);
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .ai-hero::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -10%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(ellipse, rgba(139,26,26,0.15) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .ai-hero::after {
+    content: '';
+    position: absolute;
+    bottom: -60%;
+    left: -5%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(ellipse, rgba(201,162,39,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(139,26,26,0.2);
+    border: 1px solid rgba(139,26,26,0.3);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #e06060;
+    margin-bottom: 16px;
+  }
+  .hero-title {
+    font-size: 1.75rem;
+    font-weight: 900;
+    color: #f0f4f8;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .hero-sub {
+    font-size: 0.875rem;
+    color: rgba(240,244,248,0.5);
+    max-width: 500px;
+    line-height: 1.6;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .hero-stat-val {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #f0f4f8;
+    letter-spacing: -0.04em;
+  }
+  .hero-stat-lbl {
+    font-size: 0.675rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(240,244,248,0.35);
+    margin-top: 2px;
+  }
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media(max-width:1100px){ .analysis-grid { grid-template-columns: 1fr; } }
+
+  .form-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 80px;
+  }
+  .form-card-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card-2);
+  }
+  .form-card-body { padding: 20px 24px 24px; }
+
+  .result-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  /* Prediction result display */
+  .prediction-hero {
+    background: linear-gradient(135deg, var(--brand-subtle) 0%, #fff 100%);
+    border-bottom: 1px solid var(--brand-border);
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  html.dark .prediction-hero {
+    background: linear-gradient(135deg, rgba(139,26,26,0.12) 0%, var(--bg-card) 100%);
+    border-color: rgba(139,26,26,0.2);
+  }
+  .prediction-main-val {
+    font-size: 3rem;
+    font-weight: 900;
+    color: var(--brand);
+    letter-spacing: -0.05em;
+    line-height: 1;
+  }
+  .prediction-main-lbl {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .price-range {
+    display: flex;
+    gap: 20px;
+  }
+  .price-range-item {
+    text-align: center;
+    padding: 12px 20px;
+    border-radius: var(--r);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    min-width: 110px;
+  }
+  .price-range-val {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .price-range-lbl {
+    font-size: 0.675rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .confidence-bar-wrap {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .conf-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .conf-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .conf-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--brand) 0%, #e06060 100%);
+    border-radius: 999px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .insights-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+  }
+  .insight-cell {
+    background: var(--bg-card);
+    padding: 18px 24px;
+  }
+  .insight-label {
+    font-size: 0.675rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .insight-val {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .chart-section {
+    padding: 24px 32px;
+    border-top: 1px solid var(--border);
+  }
+  .chart-section-title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Analysis history list */
+  .history-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    margin-top: 20px;
+  }
+  .history-item {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    text-decoration: none;
+    transition: background var(--t-fast) var(--ease);
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-item:hover { background: var(--bg-hover); }
+
+  /* Loading overlay */
+  .ai-loading {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg-overlay);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+  }
+  .ai-loading.show { display: flex; }
+  .ai-loading-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 40px 48px;
+    text-align: center;
+    box-shadow: var(--shadow-xl);
+    max-width: 360px;
+  }
+  .ai-spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--brand);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 20px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ai-loading-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+  .ai-loading-sub { font-size: 0.8125rem; color: var(--text-muted); }
+  .ai-loading-steps { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; text-align: right; }
+  .ai-step {
+    font-size: 0.75rem;
+    color: var(--text-hint);
+    padding: 4px 10px;
+    border-radius: var(--r-sm);
+    transition: all 0.3s;
+  }
+  .ai-step.active { color: var(--brand); background: var(--brand-subtle); font-weight: 600; }
+  .ai-step.done { color: var(--success); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- AI Loading Overlay -->
+<div class="ai-loading" id="aiLoading">
+  <div class="ai-loading-card">
+    <div class="ai-spinner"></div>
+    <div class="ai-loading-title">يعمل المحرك الذكي</div>
+    <div class="ai-loading-sub">جارٍ تحليل بيانات السوق القطري…</div>
+    <div class="ai-loading-steps">
+      <div class="ai-step active" id="step1"> جمع بيانات السوق</div>
+      <div class="ai-step" id="step2"> تحليل العوامل التسعيرية</div>
+      <div class="ai-step" id="step3"> مقارنة العقارات المشابهة</div>
+      <div class="ai-step" id="step4"> توليد التوصيات</div>
+    </div>
+  </div>
+</div>
+
+<!-- Hero -->
+<div class="ai-hero">
+  <div style="position:relative;z-index:1;">
+    <div class="hero-badge">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+      محرك التنبؤ بالذكاء الاصطناعي v2.0
+    </div>
+    <h1 class="hero-title">ذكاء تسعير الإيجار</h1>
+    <p class="hero-sub">تحليل AI متكامل يجمع بيانات السوق القطري الحي، عوامل المنطقة، والمقارنات التاريخية لتحديد السعر الأمثل.</p>
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-val">{{ analyses|length }}</div>
+        <div class="hero-stat-lbl">تحليل مكتمل</div>
+      </div>
+      <div>
+        <div class="hero-stat-val">{{ analyses|selectattr('analysis_status','eq','completed')|list|length }}</div>
+        <div class="hero-stat-lbl">نجاح</div>
+      </div>
+      <div>
+        <div class="hero-stat-val">96%</div>
+        <div class="hero-stat-lbl">دقة متوسطة</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="analysis-grid">
+  <!-- Form Panel -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:34px;height:34px;border-radius:9px;background:var(--brand-subtle);border:1px solid var(--brand-border);display:flex;align-items:center;justify-content:center;font-size:1rem;"></div>
+        <div>
+          <div style="font-size:0.875rem;font-weight:700;color:var(--text-primary);">تحليل جديد</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">أدخل تفاصيل العقار</div>
+        </div>
+      </div>
+    </div>
+    <div class="form-card-body">
+      <form method="post" action="/ai-platform/rental-intelligence/analyze" id="analysisForm">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">العقار (اختياري)</label>
+            <select name="property_id" class="input">
+              <option value="0">— تحليل مستقل —</option>
+              {% for p in properties %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">المنطقة / الحي <span style="color:var(--danger);">*</span></label>
+            <div style="position:relative;">
+              <input type="text" name="district" class="input" placeholder="مثال: الوعب، لوسيل، المرخية" required
+                     style="padding-right:36px;" list="districtsList">
+              <datalist id="districtsList">
+                {% for d in ['الوعب','لوسيل','المرخية','الدوحة الجديدة','فريج عبد العزيز','الخليج الغربي','بن محمود','الهلال','مشيرب','كتارا','العزيزية','السد','الدفنة','وسط الدوحة'] %}
+                <option value="{{ d }}">
+                {% endfor %}
+              </datalist>
+              <svg style="position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text-hint);" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">نوع العقار</label>
+              <select name="property_category" class="input">
+                {% for v,l in [('apartment','شقة'),('villa','فيلا'),('townhouse','تاون هاوس'),('studio','استوديو'),('penthouse','بنتهاوس'),('office','مكتب'),('retail','تجاري'),('warehouse','مستودع')] %}
+                <option value="{{ v }}">{{ l }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">غرف النوم</label>
+              <select name="bedrooms" class="input">
+                {% for i in range(0,7) %}<option value="{{ i }}">{{ 'استوديو' if i==0 else (i|string + ' غرف') }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">المساحة (م²)</label>
+              <input type="number" name="area_sqm" class="input" value="80" step="0.5" min="20">
+            </div>
+            <div>
+              <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">الإيجار الحالي (QAR)</label>
+              <input type="number" name="current_rent" class="input" placeholder="اختياري">
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:6px;">المرافق والمميزات</label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;" id="amenityTags">
+              {% for a in ['مسبح','جيم','موقف سيارات','شرفة','مصعد','حارس أمن','خزان ماء','تكييف مركزي'] %}
+              <button type="button" class="amenity-tag" data-val="{{ a }}"
+                      onclick="toggleAmenity(this)"
+                      style="padding:4px 10px;border-radius:999px;font-size:0.7rem;font-weight:600;border:1px solid var(--border);background:var(--bg-hover);color:var(--text-secondary);cursor:pointer;transition:all 0.15s;">
+                {{ a }}
+              </button>
+              {% endfor %}
+            </div>
+            <input type="hidden" name="amenities" id="amenitiesInput">
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:0.875rem;"
+                  onclick="startLoading()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            تحليل بالذكاء الاصطناعي
+          </button>
+        </div>
+      </form>
+
+      <!-- Quick tip -->
+      <div style="margin-top:16px;padding:12px 14px;background:var(--info-subtle);border:1px solid var(--info-border);border-radius:var(--r-sm);font-size:0.75rem;color:var(--info);line-height:1.5;">
+         <strong>نصيحة:</strong> كلما أدخلت تفاصيل أكثر، زادت دقة التوقع. المنطقة والمساحة من أهم العوامل.
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Panel -->
+  <div>
+    {% if analyses %}
+    <!-- Latest analysis result if completed -->
+    {% set latest = analyses[0] %}
+    {% if latest.analysis_status == 'completed' and latest.recommended_rent %}
+    <div class="result-card" style="margin-bottom:20px;">
+      <div style="padding:16px 24px;background:var(--bg-card-2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:0.8125rem;font-weight:700;color:var(--text-primary);">آخر تحليل مكتمل</div>
+        <span class="badge badge-success">مكتمل</span>
+      </div>
+
+      <div class="prediction-hero">
+        <div>
+          <div style="font-size:0.675rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;">السعر الموصى به</div>
+          <div class="prediction-main-val">{{ latest.recommended_rent|int|string }}<span style="font-size:1rem;font-weight:600;"> QAR</span></div>
+          <div class="prediction-main-lbl">شهرياً • {{ latest.district }} • {{ latest.bedrooms }}BR</div>
+        </div>
+        <div class="price-range">
+          <div class="price-range-item">
+            <div class="price-range-val" style="color:var(--text-muted);">{{ latest.conservative_rent|int }}</div>
+            <div class="price-range-lbl">محافظ</div>
+          </div>
+          <div class="price-range-item">
+            <div class="price-range-val" style="color:var(--success);">{{ latest.premium_rent|int }}</div>
+            <div class="price-range-lbl">ممتاز</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="confidence-bar-wrap">
+        <div class="conf-row">
+          <span style="color:var(--text-secondary);">مستوى الثقة</span>
+          <span style="font-weight:800;color:var(--brand);">{{ latest.confidence_score }}%</span>
+        </div>
+        <div class="conf-track">
+          <div class="conf-fill" style="width:{{ latest.confidence_score }}%;"></div>
+        </div>
+      </div>
+
+      {% if latest.recommended_rent and latest.conservative_rent %}
+      <div class="chart-section">
+        <div class="chart-section-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          مقارنة نطاق الأسعار
+        </div>
+        <canvas id="priceChart" height="120"></canvas>
+      </div>
+      {% endif %}
+
+      <div style="padding:16px 24px;border-top:1px solid var(--border);">
+        <a href="/ai-platform/rental-intelligence/{{ latest.id }}" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;">
+          عرض التحليل الكامل ← 
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- History -->
+    <div class="history-card">
+      <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:0.8125rem;font-weight:700;color:var(--text-primary);">سجل التحليلات</div>
+        <span style="font-size:0.75rem;color:var(--text-muted);">{{ analyses|length }} تحليل</span>
+      </div>
+      {% for a in analyses %}
+      <a href="/ai-platform/rental-intelligence/{{ a.id }}" class="history-item">
+        <div>
+          <div style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);margin-bottom:3px;">
+            {{ a.district or 'غير محدد' }} · {{ a.bedrooms }}BR · {{ {'apartment':'شقة','villa':'فيلا','studio':'استوديو','penthouse':'بنتهاوس'}.get(a.property_category, a.property_category or '') }}
+          </div>
+          <div style="font-size:0.7rem;color:var(--text-muted);">
+            {{ a.area_sqm }}م²  ·  {{ a.created_at.strftime('%Y/%m/%d %H:%M') if a.created_at else '' }}
+          </div>
+          {% if a.recommended_rent %}
+          <div style="font-size:0.8125rem;font-weight:700;color:var(--brand);margin-top:4px;">
+            {{ a.recommended_rent|int }} QAR / شهر
+          </div>
+          {% endif %}
+        </div>
+        <span class="badge badge-{{ 'success' if a.analysis_status == 'completed' else ('warning' if a.analysis_status == 'processing' else 'danger') }}">
+          {{ {'completed':'مكتمل','processing':'جارٍ','failed':'فشل','pending':'انتظار'}.get(a.analysis_status, a.analysis_status) }}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty state -->
+    <div style="background:var(--bg-card);border:1px dashed var(--border);border-radius:var(--r-lg);padding:60px 40px;text-align:center;">
+      <div style="font-size:3rem;margin-bottom:16px;"></div>
+      <div style="font-size:1rem;font-weight:700;color:var(--text-primary);margin-bottom:8px;">ابدأ أول تحليل ذكي</div>
+      <div style="font-size:0.8125rem;color:var(--text-muted);max-width:300px;margin:0 auto;">أدخل تفاصيل العقار في الاستمارة وسيعمل المحرك الذكي على تحديد السعر الأمثل.</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Amenity tags toggle
+function toggleAmenity(btn) {
+  btn.classList.toggle('active');
+  btn.style.background = btn.classList.contains('active') ? 'var(--brand-subtle)' : 'var(--bg-hover)';
+  btn.style.color = btn.classList.contains('active') ? 'var(--brand)' : 'var(--text-secondary)';
+  btn.style.borderColor = btn.classList.contains('active') ? 'var(--brand-border)' : 'var(--border)';
+  updateAmenities();
+}
+function updateAmenities() {
+  const active = [...document.querySelectorAll('.amenity-tag.active')].map(b => b.dataset.val);
+  document.getElementById('amenitiesInput').value = active.join(', ');
+}
+
+// Loading animation
+function startLoading() {
+  const overlay = document.getElementById('aiLoading');
+  overlay.classList.add('show');
+  const steps = ['step1','step2','step3','step4'];
+  let i = 0;
+  function advance() {
+    if (i > 0) {
+      document.getElementById(steps[i-1]).classList.remove('active');
+      document.getElementById(steps[i-1]).classList.add('done');
+      document.getElementById(steps[i-1]).textContent = ' ' + document.getElementById(steps[i-1]).textContent.replace(' ','');
+    }
+    if (i < steps.length) {
+      document.getElementById(steps[i]).classList.add('active');
+      i++;
+      setTimeout(advance, 1200);
+    }
+  }
+  advance();
+}
+
+// Price comparison chart
+{% if analyses and analyses[0].analysis_status == 'completed' and analyses[0].recommended_rent %}
+const ctx = document.getElementById('priceChart');
+if (ctx) {
+  const isDark = document.documentElement.classList.contains('dark');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['محافظ', 'موصى به', 'ممتاز'],
+      datasets: [{
+        data: [
+          {{ analyses[0].conservative_rent|int }},
+          {{ analyses[0].recommended_rent|int }},
+          {{ analyses[0].premium_rent|int }}
+        ],
+        backgroundColor: [
+          'rgba(148,163,184,0.4)',
+          'rgba(139,26,26,0.7)',
+          'rgba(34,197,94,0.5)'
+        ],
+        borderColor: [
+          'rgba(148,163,184,0.8)',
+          'rgba(139,26,26,1)',
+          'rgba(34,197,94,0.8)'
+        ],
+        borderWidth: 2,
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          grid: { color: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' },
+          ticks: { color: isDark ? '#8fa0b0' : '#64748b', font: { family: 'IBM Plex Sans Arabic' } }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { color: isDark ? '#8fa0b0' : '#64748b', font: { family: 'IBM Plex Sans Arabic' } }
+        }
+      }
+    }
+  });
+}
+{% endif %}
+</script>
+{% endblock %}

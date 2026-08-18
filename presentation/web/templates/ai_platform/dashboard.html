@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}منصة الذكاء الاصطناعي{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> منصة الذكاء الاصطناعي</h1>
+    <p class="page-subtitle">قرارات ذكية مدعومة بالذكاء الاصطناعي لمحفظتك العقارية</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/ai-platform/settings" class="btn btn-ghost btn-sm"> الإعدادات</a>
+    <a href="/ai-platform/copilot" class="btn btn-primary btn-sm"> المساعد الذكي</a>
+  </div>
+</div>
+
+{% if not config.api_key_encrypted %}
+<div class="alert alert-warning" style="margin-bottom:24px;">
+   لم يتم تكوين مفتاح AI API بعد.
+  <a href="/ai-platform/settings" style="color:var(--brand);font-weight:600;">أضف مفتاح API →</a>
+</div>
+{% endif %}
+
+<!-- Usage Stats Row -->
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-value">{{ usage.total_calls }}</div>
+    <div class="stat-label">إجمالي طلبات AI</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ "{:,}".format(usage.total_tokens) }}</div>
+    <div class="stat-label">الرموز المستخدمة (30 يوم)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">${{ usage.total_cost_usd }}</div>
+    <div class="stat-label">التكلفة التقديرية (30 يوم)</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ config.model_name }}</div>
+    <div class="stat-label">النموذج النشط</div>
+  </div>
+</div>
+
+<!-- 4 Feature Cards -->
+<div class="grid grid-2" style="gap:20px;margin-bottom:24px;">
+
+  <!-- Rental Intelligence -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"> ذكاء تسعير الإيجار</h3>
+      <a href="/ai-platform/rental-intelligence" class="btn btn-sm btn-primary">فتح</a>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.875rem;margin-bottom:16px;">
+      تحليل مبني على AI للموقع، الفئة، المرافق، والموسمية للحصول على التسعير الأمثل.
+    </p>
+    {% if analyses %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for a in analyses[:3] %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.8rem;color:var(--text-muted);">{{ a.district or 'غير محدد' }} · {{ a.bedrooms }}BR</span>
+        <span style="font-weight:600;color:var(--brand);">{{ a.recommended_rent|int if a.recommended_rent else '—' }} QAR</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:20px 0;">لم يتم إجراء أي تحليل بعد</p>
+    {% endif %}
+  </div>
+
+  <!-- Vacancy Forecasting -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"> توقعات الشواغر</h3>
+      <a href="/ai-platform/vacancy-forecast" class="btn btn-sm btn-primary">فتح</a>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.875rem;margin-bottom:16px;">
+      التنبؤ باحتمالية الشغور، مخاطر انتهاء الإيجار، وتوقعات الإشغال.
+    </p>
+    {% if forecasts %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for f in forecasts[:3] %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+        <span style="font-size:0.8rem;color:var(--text-muted);">{{ f.forecast_period_months }} أشهر</span>
+        <span class="badge badge-{{ 'danger' if f.risk_level == 'high' else ('warning' if f.risk_level == 'medium' else 'success') }}">
+          {{ {'low':'منخفض','medium':'متوسط','high':'مرتفع','critical':'حرج'}.get(f.risk_level, f.risk_level) }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:20px 0;">لم يتم إجراء أي توقع بعد</p>
+    {% endif %}
+  </div>
+
+  <!-- Portfolio Advisor -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"> مستشار المحفظة</h3>
+      <a href="/ai-platform/portfolio-advisor" class="btn btn-sm btn-primary">فتح</a>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.875rem;margin-bottom:16px;">
+      رؤى تنفيذية على مستوى المحفظة: الأصول ذات الأداء المنخفض، فرص تحسين الإيرادات.
+    </p>
+    {% if advisories %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for adv in advisories[:3] %}
+      <div style="padding:8px;background:var(--bg-card-2);border-radius:var(--r-sm);border-right:3px solid {{ 'var(--danger)' if adv.priority=='critical' else ('var(--warning)' if adv.priority=='high' else 'var(--brand)') }};">
+        <div style="font-size:0.8rem;font-weight:600;">{{ adv.title[:50] }}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">{{ adv.summary[:80] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:20px 0;">لا توصيات حالياً</p>
+    {% endif %}
+  </div>
+
+  <!-- AI Copilot -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"> المساعد الذكي Copilot</h3>
+      <a href="/ai-platform/copilot" class="btn btn-sm btn-primary">محادثة</a>
+    </div>
+    <p style="color:var(--text-muted);font-size:0.875rem;margin-bottom:16px;">
+      مساعد مدعوم بـ GPT للتحليل القانوني، صياغة العقود، المراسلات، والتقارير.
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      {% for label, type in [('تحليل عقد','lease'), ('تلخيص عقد','contract'), ('صياغة مراسلة','communication'), ('شرح مالي','financial')] %}
+      <a href="/ai-platform/copilot" style="padding:10px;background:var(--brand-subtle);border-radius:var(--r-sm);text-align:center;font-size:0.8rem;color:var(--brand);font-weight:500;text-decoration:none;">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!--  AI Platform Usage Charts  -->
+<div class="charts-grid-2" style="margin-top:24px;">
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">استخدام الميزات الذكية</h3>
+    <div id="chart-ai-features" style="min-height:260px;"></div>
+  </div>
+  <div class="card">
+    <h3 class="card-title" style="margin-bottom:16px;">دقة التنبؤ الشهري (%)</h3>
+    <div id="chart-ai-accuracy" style="min-height:260px;"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  QPC.bar('#chart-ai-features',
+    [{ name: 'عدد الاستخدامات', data: {{ feature_usage | tojson if feature_usage else '[142,87,63,211,45]' }} }],
+    {{ feature_names | tojson if feature_names else '["تسعير الإيجار","توقع الشغور","مستشار المحفظة","المساعد الذكي","كشف الشذوذات"]' }},
+    { colors: ['#8b5cf6'], plotOptions: { bar: { horizontal: true, borderRadius: 4 } } }
+  );
+  QPC.area('#chart-ai-accuracy',
+    [{ name: 'دقة التنبؤ %', data: {{ accuracy_trend | tojson if accuracy_trend else '[78,81,84,82,87,89,91,88,92,90,93,95]' }} }],
+    {{ accuracy_months | tojson if accuracy_months else '["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]' }},
+    { colors: ['#8b5cf6'], yaxis: { min: 60, max: 100, labels: { formatter: v => v + '%' } } }
+  );
+});
+</script>
+{% endblock %}

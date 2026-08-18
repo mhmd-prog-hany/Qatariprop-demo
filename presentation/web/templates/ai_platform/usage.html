@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}استخدام الذكاء الاصطناعي{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title"> سجل استخدام الذكاء الاصطناعي</h1>
+    <p class="page-subtitle">تتبع استهلاك الرموز والتكلفة التقديرية</p>
+  </div>
+  <a href="/ai-platform" class="btn btn-ghost btn-sm">← رجوع</a>
+</div>
+
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.total_calls }}</div>
+    <div class="stat-label">إجمالي الطلبات</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ "{:,}".format(stats.total_tokens) }}</div>
+    <div class="stat-label">إجمالي الرموز</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">${{ stats.total_cost_usd }}</div>
+    <div class="stat-label">التكلفة التقديرية</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ stats.period_days }} يوم</div>
+    <div class="stat-label">فترة التقرير</div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title" style="margin-bottom:16px;">الاستخدام حسب الميزة</h3>
+  {% if stats.by_feature %}
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    {% for feature, data in stats.by_feature.items() %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--bg-card-2);border-radius:var(--r-sm);">
+      <div>
+        <div style="font-weight:600;font-size:0.875rem;">{{ {'rental_intelligence':'ذكاء التسعير','vacancy_forecast':'توقعات الشواغر','portfolio_advisor':'مستشار المحفظة','copilot':'المساعد الذكي','valuation':'تقييم العقارات'}.get(feature, feature) }}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">{{ data.calls }} طلب</div>
+      </div>
+      <div style="text-align:left;">
+        <div style="font-weight:600;">{{ "{:,}".format(data.tokens) }} رمز</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);">${{ "%.4f"|format(data.cost_usd) }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="color:var(--text-muted);text-align:center;padding:20px;">لا يوجد استخدام في الفترة المحددة.</p>
+  {% endif %}
+</div>
+{% endblock %}

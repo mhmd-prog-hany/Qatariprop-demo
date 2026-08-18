@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#1A3C5E"/>
+  <title>{% block title %}بوابة المستأجر{% endblock %} — QatariProp</title>
+
+  <link rel="stylesheet" href="/static/css/tailwind.min.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+
+  <style>
+    :root {
+      --tp-brand:        #1A3C5E;
+      --tp-brand-dark:   #0f2033;
+      --tp-accent:       #C9A227;
+      --tp-sidebar-w:    252px;
+      --r:               10px;
+      --r-lg:            14px;
+      --r-xl:            20px;
+      --border:          #e2e8f0;
+      --border-strong:   #c8d3de;
+      --bg:              #f0f2f5;
+      --bg-card:         #ffffff;
+      --bg-card-2:       #fafbfc;
+      --bg-hover:        #f4f6f9;
+      --text-primary:    #0d1117;
+      --text-secondary:  #4a5568;
+      --text-muted:      #8fa0b0;
+      --shadow-xs:       0 1px 2px rgba(0,0,0,0.05);
+      --shadow-sm:       0 1px 4px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow:          0 2px 8px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.04);
+      --shadow-md:       0 4px 16px rgba(0,0,0,0.08);
+      --shadow-xl:       0 20px 60px rgba(0,0,0,0.13);
+      --t:               200ms;
+      --t-fast:          120ms;
+      --ease:            cubic-bezier(0.4,0,0.2,1);
+      --success:         #16a34a;
+      --success-subtle:  #f0fdf4;
+      --success-border:  #bbf7d0;
+      --warning:         #d97706;
+      --warning-subtle:  #fffbeb;
+      --warning-border:  #fde68a;
+      --danger:          #dc2626;
+      --danger-subtle:   #fef2f2;
+      --danger-border:   #fecaca;
+      --info:            #0284c7;
+      --info-subtle:     #f0f9ff;
+      --info-border:     #bae6fd;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; }
+    body {
+      font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
+      font-size: 0.875rem;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    /* Layout */
+    .tp-layout { display: flex; min-height: 100vh; }
+    .tp-sidebar {
+      width: var(--tp-sidebar-w);
+      background: var(--tp-brand);
+      position: fixed;
+      top: 0; right: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+    }
+    .tp-main { margin-right: var(--tp-sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+    .tp-header {
+      background: rgba(255,255,255,0.9);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      padding: 0 1.75rem;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .tp-content { padding: 28px; flex: 1; }
+
+    /* Sidebar */
+    .tp-nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 10px;
+      color: rgba(255,255,255,0.5);
+      text-decoration: none;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 7px;
+      transition: all var(--t-fast) var(--ease);
+      position: relative;
+    }
+    .tp-nav-item:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.9); }
+    .tp-nav-item.active { background: rgba(255,255,255,0.15); color: #fff; font-weight: 600; }
+    .tp-nav-item.active::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 20%; bottom: 20%;
+      width: 2.5px;
+      background: var(--tp-accent);
+      border-radius: 0 2px 2px 0;
+    }
+
+    /* Components (matching main system) */
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+    .btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: var(--r); font-size: 0.8125rem; font-weight: 600; cursor: pointer; transition: all var(--t-fast) var(--ease); border: 1px solid transparent; text-decoration: none; font-family: inherit; }
+    .btn-primary { background: var(--tp-brand); color: #fff; border-color: var(--tp-brand-dark); }
+    .btn-primary:hover { background: var(--tp-brand-dark); }
+    .btn-accent { background: var(--tp-accent); color: #0f2033; font-weight: 700; }
+    .btn-accent:hover { background: #b8911e; }
+    .btn-ghost { background: var(--bg-card); color: var(--text-secondary); border-color: var(--border); }
+    .btn-ghost:hover { background: var(--bg-hover); }
+    .btn-sm { padding: 5px 11px; font-size: 0.75rem; }
+    .btn-lg { padding: 11px 22px; font-size: 0.9rem; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.6875rem; font-weight: 700; border: 1px solid transparent; }
+    .badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .badge-paid, .badge-active, .badge-completed { background: var(--success-subtle); color: var(--success); border-color: var(--success-border); }
+    .badge-pending, .badge-open { background: var(--warning-subtle); color: var(--warning); border-color: var(--warning-border); }
+    .badge-overdue, .badge-expired { background: var(--danger-subtle); color: var(--danger); border-color: var(--danger-border); }
+    .badge-in_progress { background: var(--info-subtle); color: var(--info); border-color: var(--info-border); }
+    .badge-cancelled { background: var(--bg-hover); color: var(--text-muted); border-color: var(--border); }
+
+    .input { width: 100%; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--r); font-size: 0.875rem; font-family: inherit; background: var(--bg-card); color: var(--text-primary); outline: none; transition: border-color var(--t-fast), box-shadow var(--t-fast); }
+    .input:focus { border-color: var(--tp-brand); box-shadow: 0 0 0 3px rgba(26,60,94,0.15); }
+    .label { display: block; font-size: 0.78125rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 11px 18px; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); background: var(--bg-card-2); border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    td { padding: 13px 18px; font-size: 0.85rem; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-hover); }
+
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px 22px; box-shadow: var(--shadow-sm); }
+    .stat-value { font-size: 1.875rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text-primary); }
+    .stat-label { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 32px; text-align: center; }
+    .empty-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--bg-hover); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; color: var(--text-muted); }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 999px; }
+
+
+    /*  Dark Mode  */
+    [data-theme="dark"] {
+      --border:          #2d3748;
+      --border-strong:   #4a5568;
+      --bg:              #0d1117;
+      --bg-card:         #161b22;
+      --bg-card-2:       #1c2128;
+      --bg-hover:        #21262d;
+      --text-primary:    #e6edf3;
+      --text-secondary:  #8b949e;
+      --text-muted:      #6e7681;
+      --shadow-xs:       0 1px 2px rgba(0,0,0,0.3);
+      --shadow-sm:       0 1px 4px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+      --shadow:          0 2px 8px rgba(0,0,0,0.5), 0 1px 3px rgba(0,0,0,0.4);
+      --shadow-md:       0 4px 16px rgba(0,0,0,0.5);
+      --shadow-xl:       0 20px 60px rgba(0,0,0,0.6);
+      --success-subtle:  #0d2818;
+      --success-border:  #1a4731;
+      --warning-subtle:  #251a00;
+      --warning-border:  #4d3800;
+      --danger-subtle:   #2d0a0a;
+      --danger-border:   #5c1a1a;
+      --info-subtle:     #0a1929;
+      --info-border:     #1a3a5c;
+    }
+    [data-theme="dark"] .tp-header {
+      background: rgba(22,27,34,0.92);
+    }
+    [data-theme="dark"] .tp-sidebar {
+      background: #0d1117;
+      box-shadow: -4px 0 24px rgba(0,0,0,0.4);
+    }
+
+    /* Dark mode toggle button */
+    .tp-theme-toggle {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--bg-hover);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all var(--t-fast) var(--ease);
+      flex-shrink: 0;
+    }
+    .tp-theme-toggle:hover {
+      background: var(--border);
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 768px) {
+      .tp-sidebar { display: none; }
+      .tp-main { margin-right: 0; }
+      .tp-content { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="tp-layout">
+
+  <aside class="tp-sidebar">
+    <!-- Logo area -->
+    <div style="padding:20px 16px;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div style="font-size:0.6rem;font-weight:700;color:rgba(201,162,39,0.85);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:4px;">TENANT PORTAL</div>
+      <div style="font-size:1rem;font-weight:800;color:#fff;letter-spacing:-0.01em;">QatariProp</div>
+    </div>
+
+    <!-- Tenant info -->
+    {% if tenant %}
+    <div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:36px;height:36px;background:rgba(201,162,39,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.875rem;font-weight:800;color:#C9A227;flex-shrink:0;">
+          {{ (tenant.first_name or tenant.full_name or '?')[0]|upper }}
+        </div>
+        <div style="min-width:0;">
+          <div style="font-size:0.8125rem;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ tenant.first_name or tenant.full_name }} {{ tenant.last_name or '' }}</div>
+          <div style="font-size:0.68rem;color:rgba(255,255,255,0.4);margin-top:1px;">مستأجر</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Nav -->
+    <nav style="flex:1;padding:10px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;">
+      {% set nav_items = [
+        ('/tenant-portal', 'لوحة التحكم', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'),
+        ('/tenant-portal/payments', 'المدفوعات', 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z'),
+        ('/tenant-portal/lease', 'عقدي', 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2'),
+        ('/tenant-portal/maintenance', 'طلبات الصيانة', 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'),
+        ('/tenant-portal/profile', 'ملفي الشخصي', 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2 M12 11a4 4 0 100-8 4 4 0 000 8z'),
+      ] %}
+      {% for href, label, icon in nav_items %}
+      <a href="{{ href }}" class="tp-nav-item {% if request.url.path == href %}active{% endif %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="{{ icon }}"/></svg>
+        {{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+
+    <!-- Footer -->
+    <div style="padding:12px 10px;border-top:1px solid rgba(255,255,255,0.08);">
+      <a href="/tenant-portal/logout" class="tp-nav-item" style="color:rgba(255,255,255,0.35);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        تسجيل الخروج
+      </a>
+    </div>
+  </aside>
+
+  <main class="tp-main">
+    <header class="tp-header">
+      <div style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);">{% block page_title %}{% endblock %}</div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        {% block header_actions %}{% endblock %}
+
+        <button class="tp-theme-toggle" id="tpThemeToggle" title="تبديل الوضع الليلي" onclick="tpToggleTheme()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="tpThemeIcon">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+        {% if tenant %}
+        <div style="font-size:0.78rem;color:var(--text-muted);">{{ tenant.first_name or tenant.full_name }}</div>
+        {% endif %}
+      </div>
+    </header>
+    <div class="tp-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script>
+  (function() {
+    var saved = localStorage.getItem('tp-theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    _updateIcon(saved);
+    function _updateIcon(t) {
+      var ico = document.getElementById('tpThemeIcon');
+      if (!ico) return;
+      if (t === 'dark') {
+        ico.innerHTML = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';
+      }
+    }
+    window.tpToggleTheme = function() {
+      var cur = document.documentElement.getAttribute('data-theme');
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('tp-theme', next);
+      var ico = document.getElementById('tpThemeIcon');
+      if (!ico) return;
+      if (next === 'dark') {
+        ico.innerHTML = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';
+      } else {
+        ico.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+      }
+    };
+  })();
+</script>
+</body>
+</html>

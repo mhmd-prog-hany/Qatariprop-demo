@@ -1,0 +1,173 @@
+<!-- ====================================================================
+     crm/tasks_list.html
+     ==================================================================== -->
+{% extends "base.html" %}
+{% block title %}المهام والمتابعات{% endblock %}
+{% block page_title %}المهام والمتابعات{% endblock %}
+
+{% block header_actions %}
+<button onclick="document.getElementById('new-task-modal').style.display='flex'" class="btn btn-primary btn-sm">
+  + مهمة جديدة
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+
+  <!-- Filters -->
+  <div class="card p-4 mb-5">
+    <form method="get" action="/crm/tasks" class="flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="label-text">الحالة</label>
+        <select name="status" class="input input-sm">
+          <option value="">الكل</option>
+          {% for s, lbl in [('pending','قيد الانتظار'),('in_progress','جارٍ'),('completed','مكتمل'),('overdue','متأخر'),('escalated','مُصعَّد')] %}
+          <option value="{{ s }}" {% if filter_status==s %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="label-text">النوع</label>
+        <select name="task_type" class="input input-sm">
+          <option value="">الكل</option>
+          {% for t in ['call','whatsapp','meeting','viewing','proposal','contract','documentation'] %}
+          <option value="{{ t }}" {% if filter_type==t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="label-text">الأولوية</label>
+        <select name="priority" class="input input-sm">
+          <option value="">الكل</option>
+          {% for p,l in [('urgent','عاجل'),('high','عالي'),('normal','عادي'),('low','منخفض')] %}
+          <option value="{{ p }}" {% if filter_priority==p %}selected{% endif %}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="overdue_only" value="1" {% if overdue_only %}checked{% endif %}>
+        المتأخر فقط
+      </label>
+      <button type="submit" class="btn btn-primary btn-sm">بحث</button>
+      <a href="/crm/tasks" class="btn btn-ghost btn-sm">مسح</a>
+    </form>
+  </div>
+
+  <!-- Tasks table -->
+  <div class="card overflow-hidden">
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>المهمة</th>
+            <th>النوع</th>
+            <th>الأولوية</th>
+            <th>الحالة</th>
+            <th>تاريخ الاستحقاق</th>
+            <th>SLA</th>
+            <th>الإجراء</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if not tasks %}
+          <tr><td colspan="8" class="text-center text-muted py-8">لا توجد مهام</td></tr>
+          {% endif %}
+          {% for task in tasks %}
+          <tr class="{% if task.is_sla_breached %}bg-red-50{% endif %}">
+            <td>
+              {% if task.status != 'completed' %}
+              <form method="post" action="/crm/tasks/{{ task.id }}/complete" class="inline">
+                <button type="submit" class="w-5 h-5 border-2 border-gray-300 rounded hover:border-brand"></button>
+              </form>
+              {% else %}
+              <div class="w-5 h-5 rounded bg-success flex items-center justify-center text-white text-xs"></div>
+              {% endif %}
+            </td>
+            <td>
+              <div class="font-medium {% if task.status=='completed' %}line-through text-muted{% endif %}">{{ task.title }}</div>
+              {% if task.lead_id %}<a href="/crm/leads/{{ task.lead_id }}" class="text-xs text-brand">عرض العميل</a>{% endif %}
+              {% if task.description %}<div class="text-xs text-muted">{{ task.description[:80] }}…</div>{% endif %}
+            </td>
+            <td><span class="badge badge-neutral text-xs">{{ task.task_type }}</span></td>
+            <td>
+              {% set pclr = {'urgent':'text-danger','high':'text-warning','normal':'text-muted','low':'text-muted'} %}
+              <span class="text-xs font-semibold {{ pclr.get(task.priority,'') }}">{{ task.priority|upper }}</span>
+            </td>
+            <td>
+              {% set sclr = {'pending':'badge-neutral','in_progress':'badge-info','completed':'badge-success','overdue':'badge-danger','escalated':'badge-warning'} %}
+              <span class="badge {{ sclr.get(task.status,'badge-neutral') }} text-xs">{{ task.status }}</span>
+            </td>
+            <td class="text-sm {% if task.is_sla_breached %}text-danger font-bold{% else %}text-muted{% endif %}">
+              {% if task.due_at %}{{ task.due_at.strftime('%Y/%m/%d %H:%M') }}{% else %}—{% endif %}
+            </td>
+            <td>
+              {% if task.is_sla_breached %}
+              <span class="text-xs text-danger font-bold"> خرق SLA</span>
+              {% elif task.sla_breach_at %}
+              <span class="text-xs text-muted">{{ task.sla_breach_at.strftime('%m/%d %H:%M') }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if task.status not in ['completed','cancelled'] %}
+              <form method="post" action="/crm/tasks/{{ task.id }}/complete" class="inline">
+                <button type="submit" class="btn btn-ghost btn-xs">إتمام</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- New task modal -->
+<div id="new-task-modal" style="display:none;position:fixed;inset:0;background:var(--bg-overlay);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card p-6 w-full max-w-md">
+    <h3 class="font-semibold mb-4">مهمة جديدة</h3>
+    <form method="post" action="/crm/tasks/new" class="space-y-3">
+      <div>
+        <label class="label-text">النوع *</label>
+        <select name="task_type" class="input w-full">
+          {% for t,l in [('call',' مكالمة'),('whatsapp',' واتساب'),('meeting',' اجتماع'),('viewing',' معاينة'),('proposal',' عرض سعر'),('contract',' عقد'),('documentation',' وثائق'),('other','أخرى')] %}
+          <option value="{{ t }}">{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="label-text">العنوان *</label>
+        <input name="title" class="input w-full" required placeholder="وصف المهمة">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label-text">الأولوية</label>
+          <select name="priority" class="input w-full">
+            <option value="normal">عادي</option>
+            <option value="high">عالي</option>
+            <option value="urgent">عاجل</option>
+            <option value="low">منخفض</option>
+          </select>
+        </div>
+        <div>
+          <label class="label-text">تاريخ الاستحقاق</label>
+          <input name="due_at" type="datetime-local" class="input w-full" dir="ltr">
+        </div>
+      </div>
+      <div>
+        <label class="label-text">رابط بعميل (ID)</label>
+        <input name="lead_id" type="number" class="input w-full" placeholder="اختياري" dir="ltr">
+      </div>
+      <div>
+        <label class="label-text">وصف</label>
+        <textarea name="description" rows="2" class="input w-full" placeholder="تفاصيل إضافية…"></textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="btn btn-primary flex-1">إضافة</button>
+        <button type="button" onclick="document.getElementById('new-task-modal').style.display='none'" class="btn btn-ghost flex-1">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

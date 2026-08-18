@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}404 — الصفحة غير موجودة{% endblock %}
+
+{% block auth_content %}
+<div style="text-align:center;max-width:420px;padding:0 1.5rem;">
+  <div style="font-size:5rem;font-weight:900;color:var(--brand);letter-spacing:-0.05em;line-height:1;margin-bottom:16px;opacity:0.15;">404</div>
+  <h1 style="font-size:1.5rem;font-weight:800;color:var(--text-primary);margin-bottom:12px;letter-spacing:-0.02em;">الصفحة غير موجودة</h1>
+  <p style="font-size:0.875rem;color:var(--text-muted);margin-bottom:28px;line-height:1.7;">الصفحة التي تبحث عنها غير موجودة أو تم نقلها إلى عنوان آخر.</p>
+  <a href="/dashboard" class="btn btn-primary btn-lg" style="margin-left:8px;">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+    </svg>
+    لوحة التحكم
+  </a>
+  <a href="javascript:history.back()" class="btn btn-ghost btn-lg">رجوع</a>
+</div>
+{% endblock %}

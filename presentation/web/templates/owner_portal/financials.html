@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}التقارير المالية — بوابة المالك{% endblock %}
+{% block page_title %}التقارير المالية{% endblock %}
+
+{% block content %}
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+  <div>
+    <h2 style="font-size:1.25rem;font-weight:800;color:var(--text-primary);margin:0 0 0.25rem;">التقارير المالية</h2>
+    <p style="font-size:0.875rem;color:var(--text-muted);margin:0;">نظرة شاملة على الإيرادات والمصروفات</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.75rem;">
+    <form method="get" style="display:flex;align-items:center;gap:0.5rem;">
+      <select name="year" onchange="this.form.submit()" style="padding:0.5rem 0.875rem;border:1px solid var(--border);border-radius:var(--r);font-size:0.875rem;background:var(--bg-card);color:var(--text-primary);">
+        {% for y in available_years %}
+        <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <a href="/owner-portal" class="btn btn-ghost" style="font-size:0.8rem;">← لوحة التحكم</a>
+  </div>
+</div>
+
+{# Summary KPIs #}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.5rem;">
+  <div class="stat-card">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.75rem;">إجمالي الإيرادات {{ year }}</div>
+    <div style="font-size:1.75rem;font-weight:800;color:#16a34a;letter-spacing:-0.02em;">{{ '{:,.0f}'.format(annual_total) }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">ريال قطري</div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.75rem;">متوسط الإيراد الشهري</div>
+    <div style="font-size:1.75rem;font-weight:800;color:#1A3C5E;letter-spacing:-0.02em;">{{ '{:,.0f}'.format((annual_total / 12)|round) }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">ريال قطري</div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.75rem;">إجمالي المتأخرات</div>
+    <div style="font-size:1.75rem;font-weight:800;color:#dc2626;letter-spacing:-0.02em;">{{ '{:,.0f}'.format(overdue_amount) }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">ريال قطري</div>
+  </div>
+  <div class="stat-card">
+    <div style="font-size:0.75rem;font-weight:600;color:var(--text-muted);margin-bottom:0.75rem;">عدد الدفعات المتأخرة</div>
+    <div style="font-size:1.75rem;font-weight:800;color:#d97706;letter-spacing:-0.02em;">{{ overdue_payments|length }}</div>
+    <div style="font-size:0.75rem;color:var(--text-muted);">دفعة</div>
+  </div>
+</div>
+
+{# Monthly breakdown chart + table #}
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:1.25rem;margin-bottom:1.25rem;">
+
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9375rem;font-weight:700;">الإيرادات الشهرية — {{ year }}</div>
+    </div>
+    <div style="padding:1.5rem;">
+      {% set max_rev = monthly_data | map(attribute='revenue') | max %}
+      <div style="display:flex;align-items:flex-end;gap:6px;height:160px;margin-bottom:0.75rem;">
+        {% for m in monthly_data %}
+        {% set bar_h = ((m.revenue / max_rev * 100) if max_rev > 0 else 3)|round|int %}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;" title="{{ m.month_name }}: {{ '{:,.0f}'.format(m.revenue) }} ر.ق">
+          <div style="font-size:0.6rem;color:var(--text-muted);white-space:nowrap;">{% if m.revenue > 0 %}{{ '{:,.0f}'.format(m.revenue) }}{% endif %}</div>
+          <div style="width:100%;background:{% if m.revenue > 0 %}linear-gradient(180deg,#16a34a,#4ade80){% else %}var(--border){% endif %};border-radius:4px 4px 0 0;height:{{ bar_h if bar_h > 0 else 3 }}%;min-height:3px;transition:height 0.4s;"></div>
+          <div style="font-size:0.6rem;color:var(--text-muted);">{{ m.month_name[:3] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="overflow:hidden;">
+    <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.9375rem;font-weight:700;">الأشهر الأعلى إيراداً</div>
+    </div>
+    <div style="padding:1rem 1.5rem;">
+      {% set sorted_months = monthly_data | sort(attribute='revenue', reverse=True) %}
+      {% for m in sorted_months[:6] %}
+      {% if m.revenue > 0 %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:0.5rem 0;border-bottom:1px solid var(--border);">
+        <span style="font-size:0.8125rem;color:var(--text-secondary);">{{ m.month_name }}</span>
+        <span style="font-size:0.875rem;font-weight:700;color:#16a34a;">{{ '{:,.0f}'.format(m.revenue) }} ر.ق</span>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{# Monthly table #}
+<div class="card" style="overflow:hidden;margin-bottom:1.25rem;">
+  <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);">
+    <div style="font-size:0.9375rem;font-weight:700;">التفصيل الشهري</div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>الشهر</th>
+          <th>الإيرادات المحصلة</th>
+          <th>نسبة من السنوي</th>
+          <th>الحالة</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in monthly_data %}
+        <tr>
+          <td style="font-weight:600;">{{ m.month_name }}</td>
+          <td>
+            {% if m.revenue > 0 %}
+            <span style="font-weight:700;color:#16a34a;">{{ '{:,.0f}'.format(m.revenue) }} ر.ق</span>
+            {% else %}
+            <span style="color:var(--text-muted);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if annual_total > 0 and m.revenue > 0 %}
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+                <div style="height:100%;width:{{ (m.revenue / annual_total * 100)|round }}%;background:#1A3C5E;border-radius:3px;"></div>
+              </div>
+              <span style="font-size:0.75rem;color:var(--text-muted);">{{ (m.revenue / annual_total * 100)|round(1) }}%</span>
+            </div>
+            {% else %}
+            <span style="color:var(--text-muted);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if m.revenue > 0 %}
+            <span style="background:#dcfce7;color:#166534;font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:20px;">محصّل</span>
+            {% else %}
+            <span style="background:var(--bg-hover);color:var(--text-muted);font-size:0.7rem;font-weight:600;padding:2px 8px;border-radius:20px;">لا توجد بيانات</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# Overdue payments #}
+{% if overdue_payments %}
+<div class="card" style="overflow:hidden;">
+  <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-size:0.9rem;font-weight:700;color:#dc2626;">الدفعات المتأخرة</div>
+    <a href="/owner-portal/financials/payments?status=overdue" class="btn btn-ghost" style="font-size:0.8rem;">عرض الكل</a>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>المرجع</th><th>المبلغ المستحق</th><th>تاريخ الاستحقاق</th><th>الأيام المتأخرة</th></tr></thead>
+      <tbody>
+        {% for p in overdue_payments[:10] %}
+        {% set days_late = (today - p.due_date).days if p.due_date else 0 %}
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;">{{ p.reference_number }}</td>
+          <td><span style="font-weight:700;color:#dc2626;">{{ '{:,.0f}'.format(p.amount_due.amount) }} ر.ق</span></td>
+          <td style="color:var(--text-muted);">{{ p.due_date.strftime('%d/%m/%Y') }}</td>
+          <td>
+            <span style="background:#fee2e2;color:#991b1b;font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:20px;">{{ days_late }} يوم</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

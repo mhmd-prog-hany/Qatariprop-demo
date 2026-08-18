@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}500 — خطأ في الخادم{% endblock %}
+
+{% block auth_content %}
+<div style="text-align:center;max-width:440px;padding:0 1.5rem;">
+  <div style="font-size:5rem;font-weight:900;color:var(--danger);letter-spacing:-0.05em;line-height:1;margin-bottom:16px;opacity:0.12;">500</div>
+  <h1 style="font-size:1.5rem;font-weight:800;color:var(--text-primary);margin-bottom:12px;letter-spacing:-0.02em;">خطأ في الخادم</h1>
+  <p style="font-size:0.875rem;color:var(--text-muted);margin-bottom:28px;line-height:1.7;">حدث خطأ غير متوقع. تم إبلاغ الفريق التقني وجارٍ العمل على حله.</p>
+  {% if detail %}<div class="ref-chip" style="margin-bottom:24px;display:inline-block;">{{ detail }}</div>{% endif %}
+  <div style="display:flex;gap:8px;justify-content:center;">
+    <a href="/dashboard" class="btn btn-primary btn-lg">لوحة التحكم</a>
+    <a href="javascript:location.reload()" class="btn btn-ghost btn-lg">إعادة المحاولة</a>
+  </div>
+</div>
+{% endblock %}

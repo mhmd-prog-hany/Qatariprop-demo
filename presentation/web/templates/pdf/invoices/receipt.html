@@ -1,0 +1,84 @@
+{% extends "_base.html" %}
+{% block body %}
+
+<div class="page-footer">
+  <span class="footer-brand">QatariProp</span>
+  <span class="page-num"></span>
+  <span class="footer-date">{{ now | datetime }}</span>
+</div>
+
+{#  Header  #}
+<div class="doc-header">
+  <div class="brand-block">
+    <div class="brand-name">QatariProp</div>
+    <div class="brand-subtitle-ar">قطاري بروب لإدارة العقارات</div>
+  </div>
+  <div class="doc-meta-block">
+    <div class="doc-type-badge" style="background:var(--success);">إيصال دفع / Payment Receipt</div>
+    <div class="doc-number">{{ payment.reference_number or payment.id }}</div>
+    <div class="doc-date-issued">{{ payment.payment_date | date }}</div>
+  </div>
+</div>
+
+{#  Receipt Box  #}
+<div style="border:2px solid var(--success);border-radius:10px;padding:8mm;margin-bottom:7mm;text-align:center;">
+  <div style="font-size:9pt;color:var(--text-muted);margin-bottom:2mm;">المبلغ المستلم / Amount Received</div>
+  <div style="font-size:28pt;font-weight:900;color:var(--success);direction:ltr;letter-spacing:-1px;">
+    {{ payment.amount | currency(payment.currency) }}
+  </div>
+  <div style="margin-top:3mm;">
+    <span style="font-size:9pt;font-weight:600;background:#f0fdf4;color:var(--success);padding:2px 12px;border-radius:999px;border:1px solid #bbf7d0;">
+       مدفوع / Paid
+    </span>
+  </div>
+</div>
+
+{#  Details  #}
+<div class="section">
+  <div class="info-grid">
+    <div class="info-item">
+      <span class="info-label">اسم المستأجر / Tenant</span>
+      <span class="info-value">{{ tenant.first_name }} {{ tenant.last_name }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">العقار / Property</span>
+      <span class="info-value">{{ property.name }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">رقم العقد / Contract</span>
+      <span class="info-value mono">{{ contract.contract_number }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">طريقة الدفع / Method</span>
+      <span class="info-value">{{ payment.payment_method }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">تاريخ الدفع / Date</span>
+      <span class="info-value highlight">{{ payment.payment_date | date }}</span>
+    </div>
+    {% if payment.reference %}
+    <div class="info-item">
+      <span class="info-label">رقم المرجع / Reference</span>
+      <span class="info-value mono">{{ payment.reference }}</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if payment.notes %}
+<div class="section">
+  <div class="section-title">ملاحظات / Notes</div>
+  <p style="font-size:8.5pt;color:var(--text-secondary);">{{ payment.notes }}</p>
+</div>
+{% endif %}
+
+<div class="verification-block" style="margin-top:auto;">
+  {% if qr_uri %}<img class="qr-img" src="{{ qr_uri }}" alt="QR"/>{% endif %}
+  <div class="verify-text">
+    <strong>إيصال رسمي / Official Receipt</strong>
+    تم إصدار هذا الإيصال تلقائياً من نظام QatariProp.<br>
+    كود التحقق: <span class="verify-code">{{ verification_code }}</span>
+  </div>
+</div>
+
+{% endblock %}
